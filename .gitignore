@@ -1,0 +1,8 @@
+.*
+*.swo
+*.swp
+/ra3-sdk/build/
+/toolchain/build.log
+/toolchain/build/
+/toolchain/source/
+/toolchain/tarballs/
