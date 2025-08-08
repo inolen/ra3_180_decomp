@@ -19,8 +19,8 @@ diff_symbol() {
     fi
   fi
 
-  objdump --no-addresses --no-show-raw-insn --section=.text --disassemble=$SYM $TARGET_BIN | sed "1,/<$SYM>:/ d" > /tmp/target_asm
-  objdump --no-addresses --no-show-raw-insn --section=.text --disassemble=$SYM $BUILD_BIN | sed "1,/<$SYM>:/ d" > /tmp/build_asm
+  objdump --no-addresses --no-show-raw-insn --disassemble=$SYM $TARGET_BIN | grep -v "file format\|Disassembly of section\|^$" >/tmp/target_asm
+  objdump --no-addresses --no-show-raw-insn --disassemble=$SYM $BUILD_BIN | grep -v "file format\|Disassembly of section\|^$" >/tmp/build_asm
 
   local PADDING=$(printf %40s)
   local PADDED=$SYM$PADDING

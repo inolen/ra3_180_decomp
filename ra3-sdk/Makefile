@@ -35,6 +35,17 @@ ECHO = @echo
 Q = @
 endif
 
+CFLAGS = -MMD -fPIC -fstrict-aliasing -fstack-protector -march=i486 -mtune=generic
+LDFLAGS = -shared -ldl -Wl,--hash-style=both
+
+ifneq ($(ENABLE_LINKER_SCRIPT),0)
+  LDFLAGS += -T qagamei386.lds -Wl,-Map,$(OBJDIR)/qagamei386.map
+endif
+
+ifeq ($(CONFIGURATION),debug)
+  CFLAGS += -O0
+endif
+
 # ------------------------------------------------------------------------------
 # qagame
 # ------------------------------------------------------------------------------
