@@ -921,6 +921,12 @@ char *Q_CleanStr( char *string ) {
 	return string;
 }
 
+const char *Q_StaticClean( const char *string ) {
+	static char buf[256];
+	Q_strncpyz( buf, string, sizeof( buf ) );
+	return Q_CleanStr( buf );
+}
+
 int Q_CountChar(const char *string, char tocount)
 {
 	int count;
