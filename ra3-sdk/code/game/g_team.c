@@ -727,25 +727,21 @@ int Team_TouchEnemyFlag( gentity_t *ent, gentity_t *other, int team ) {
 
 int Pickup_Team( gentity_t *ent, gentity_t *other ) {
 	int team;
-	gclient_t *cl = other->client;
+	gclient_t *cl;
+
+	cl = other->client;
 
 	// figure out what team this flag is
-	if( strcmp(ent->classname, "team_CTF_redflag") == 0 ) {
+	if ( strcmp( ent->classname, "team_CTF_redflag" ) == 0 ) {
 		team = TEAM_RED;
-	}
-	else if( strcmp(ent->classname, "team_CTF_blueflag") == 0 ) {
+	} else if ( strcmp( ent->classname, "team_CTF_blueflag" ) == 0 ) {
 		team = TEAM_BLUE;
-	}
-	else {
-		PrintMsg ( other, "Don't know what team the flag is on.\n");
+	} else {
+		PrintMsg( other, "Don't know what team the flag is on.\n" );
 		return 0;
 	}
 
-	// GT_CTF
-	if( team == cl->sess.sessionTeam) {
-		return Team_TouchOurFlag( ent, other, team );
-	}
-	return Team_TouchEnemyFlag( ent, other, team );
+	return ( team == cl->sess.sessionTeam ? Team_TouchOurFlag : Team_TouchEnemyFlag )( ent, other, team );
 }
 
 /*
