@@ -658,7 +658,6 @@ typedef struct {
 	int frameStartTime;
 } level_locals_t;
 
-
 //
 // g_spawn.c
 //
@@ -967,46 +966,15 @@ void Cmd_Aliases_f( gentity_t *ent );
 void Cmd_Players_f( gentity_t *ent );
 
 //
-// g_db.c
+// arenacfg.c
 //
-#ifndef Q3_VM
-int G_OpenDB(sqlite3 **db);
-void DB_UpdateAliases(gentity_t *ent);
-#endif
+extern int votetries_setting;
 
-//
-// g_httpd.c
-//
-#ifndef Q3_VM
-void httpServer();
-#endif
-
-//
-// g_thread.c
-//
-#ifndef Q3_VM
-extern int threadQuit;
-
-extern pthread_mutex_t gPrintMutex;
-extern pthread_mutex_t gLogPrintMutex;
-extern pthread_mutex_t runningThreadsMutex;
-extern pthread_mutex_t threadQuitMutex;
-extern pthread_mutex_t httpdServerMutex;
-extern pthread_mutex_t httpdInitMutex;
-
-void G_InitThreads();
-void G_ExitThreads();
-
-void G_InitMutexes();
-void G_DestroyMutexes();
-
-int G_GetCvarMutex(vmCvar_t *cvar);
-int G_ReleaseCvarMutex(vmCvar_t *cvar);
-
-int G_GetMutex(pthread_mutex_t *m);
-int G_ReleaseMutex(pthread_mutex_t *m);
-#endif
->>>>>>> ba52c93 (wip arena.c)
+void set_config(int firstArena, int lastArena);
+const char *current_mapname();
+void load_config(int numArenas);
+const char *get_next_map(const char *map);
+void load_motd();
 
 // ai_main.c
 #define MAX_FILEPATH			144

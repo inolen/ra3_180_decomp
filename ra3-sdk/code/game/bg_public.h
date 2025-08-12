@@ -111,6 +111,14 @@ typedef enum {
 	GT_MAX_GAME_TYPE
 } gametype_t;
 
+typedef enum {
+	AT_ROCKETARENA,
+	AT_CLANARENA,
+	AT_REDROVER,
+	AT_PRACTICE,
+	AT_MAX_ARENA_TYPE
+} arenatype_t;
+
 typedef enum { GENDER_MALE, GENDER_FEMALE, GENDER_NEUTER } gender_t;
 
 /*
