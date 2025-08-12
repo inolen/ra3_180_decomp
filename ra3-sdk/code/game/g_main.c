@@ -35,7 +35,8 @@ typedef struct {
 	int			cvarFlags;
 	int			modificationCount;  // for tracking changes
 	qboolean	trackChange;	    // track this variable, and announce if changed
-  qboolean teamShader;        // track and if changed, update shader state
+	qboolean teamShader;        // track and if changed, update shader state
+	char unknown[22];
 } cvarTable_t;
 
 gentity_t		g_entities[MAX_GENTITIES];
