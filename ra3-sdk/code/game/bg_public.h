@@ -622,6 +622,11 @@ typedef struct gweapon_s {
 	int excessiveAddTime;
 } gweapon_t;
 
+// shared pip command data
+#define NUM_PIP_CMDS 8
+
+extern char *pipNames[NUM_PIP_CMDS];
+
 // included in both the game dll and the client
 extern	gitem_t	bg_itemlist[];
 extern	int		bg_numItems;
@@ -717,4 +722,3 @@ qboolean	BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, int atTim
 #define KAMI_SHOCKWAVE_MAXRADIUS		1320
 #define KAMI_BOOMSPHERE_MAXRADIUS		720
 #define KAMI_SHOCKWAVE2_MAXRADIUS		704
-

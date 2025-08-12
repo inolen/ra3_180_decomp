@@ -25,6 +25,19 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "q_shared.h"
 #include "bg_public.h"
 
+// shared rocket arena state
+
+char *pipNames[NUM_PIP_CMDS] = {
+	"new",
+	"del",
+	"mv",
+	"sz",
+	"dummy1",
+	"team",
+	"list",
+	"dummy2"
+};
+
 /*QUAKED item_***** ( 0 0 0 ) (-16 -16 -16) (16 16 16) suspended
 DO NOT USE THIS CLASS, IT JUST HOLDS GENERAL INFORMATION.
 The suspended flag will allow items to hang in the air, otherwise they are dropped to the next surface.

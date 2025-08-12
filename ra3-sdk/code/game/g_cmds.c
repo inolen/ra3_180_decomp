@@ -1507,7 +1507,75 @@ void Cmd_SetViewpos_f( gentity_t *ent ) {
 	TeleportPlayer( ent, origin, angles );
 }
 
+/*
+=================
+Cmd_NextMap_f
+=================
+*/
+void Cmd_NextMap_f( gentity_t *ent ) {
+	trap_SendServerCommand( ent - g_entities, va( "print \"Next map is %s (in %d minutes).\n\"",
+	                                              get_next_map( current_mapname() ), g_timeLeft.integer > 0 ? g_timeLeft.integer : -1 ) );
+}
 
+/*
+=================
+Cmd_PIP_f
+=================
+*/
+void Cmd_PIP_f( gentity_t *ent ) {
+	char arg1[MAX_TOKEN_CHARS];
+	char arg2[MAX_TOKEN_CHARS];
+	int i, cmd, clientNum;
+
+	trap_Argv( 1, arg1, sizeof( arg1 ) );
+
+	for ( i = 0; i < NUM_PIP_CMDS; i++ ) {
+		if ( Q_stricmp( arg1, pipNames[i] ) == 0 ) {
+			cmd = i;
+			break;
+		}
+	}
+
+	if ( cmd < 0 || cmd >= NUM_PIP_CMDS ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid PIP command.\n\"" );
+		return;
+	}
+
+	if ( cmd == 0 ) {
+		if ( !g_pipCompOnly.integer || !g_pipAllow.integer ) {
+			return;
+		}
+
+		G_Printf( "FIXME PIP" );
+	} else if ( cmd == 1 ) {
+		trap_Argv( 2, arg2, sizeof( arg2 ) );
+		clientNum = atoi( arg2 );
+		G_ClientSpy( ent - g_entities, clientNum, 0 );
+#if 0
+		pcVar4 = ConcatArgs(2);
+		sprintf(local_810,"pip %d %s",1,pcVar4);
+		trap_SendServerCommand(ent - g_entities, local_810);
+#endif
+	} else {
+		trap_SendServerCommand( ent - g_entities,
+		                        va( "print \"ERROR: Unexpected pip command from client: %d.\n\"", cmd ) );
+	}
+}
+
+/*
+=================
+G_ClientSpy
+=================
+*/
+void G_ClientSpy( int entityNum, int clientNum, int unknown ) {
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+		trap_SendServerCommand( entityNum, "print \"G_ClientSpy: Invalid client number.\n\"" );
+	} else if ( !g_entities[entityNum].inuse || level.clients[clientNum].pers.connected != CON_CONNECTED ) {
+		trap_SendServerCommand( entityNum, "print \"G_ClientSpy: Invalid client state.\n\"" );
+	} else {
+		/* trap_ClientSpy(entityNum, clientNum, unknown); */
+	}
+}
 
 /*
 =================
