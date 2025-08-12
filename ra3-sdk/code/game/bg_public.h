@@ -70,13 +70,13 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define CS_TEAMVOTE_TIME		12
 #define CS_TEAMVOTE_STRING		14
+#define CS_FLAGSTATUS			15		// string indicating flag status in CTF
 #define	CS_TEAMVOTE_YES			16
 #define	CS_TEAMVOTE_NO			18
 
 #define	CS_GAME_VERSION			20
 #define	CS_LEVEL_START_TIME		21		// so the timer only shows the current level
 #define	CS_INTERMISSION			22		// when 1, fraglimit/timelimit has been hit and intermission will start in a second or two
-#define CS_FLAGSTATUS			23		// string indicating flag status in CTF
 #define CS_SHADERSTATE			24
 #define CS_BOTINFO				25
 
@@ -86,9 +86,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define	CS_SOUNDS				(CS_MODELS+MAX_MODELS)
 #define	CS_PLAYERS				(CS_SOUNDS+MAX_SOUNDS)
 #define CS_LOCATIONS			(CS_PLAYERS+MAX_CLIENTS)
-#define CS_PARTICLES			(CS_LOCATIONS+MAX_LOCATIONS) 
+#define CS_ARENAS			(CS_LOCATIONS+MAX_LOCATIONS)
+#define CS_TEAMS			(CS_ARENAS+MAX_ARENAS)
 
-#define CS_MAX					(CS_PARTICLES+MAX_LOCATIONS)
+#define CS_MAX					(CS_TEAMS+MAX_TEAMS)
 
 #if (CS_MAX) > MAX_CONFIGSTRINGS
 #error overflow: (CS_MAX) > MAX_CONFIGSTRINGS
@@ -231,7 +232,7 @@ typedef enum {
 	PERS_ACCURACY_COUNT,
 	PERS_HOLYSHIT_COUNT,
 	PERS_GAUNTLET_FRAG_COUNT,		// kills with the guantlet
-	PERS_CAPTURES					// captures
+	PERS_ARENA,
 } persEnum_t;
 
 
@@ -424,8 +425,10 @@ typedef enum {
 	EV_TAUNT_FOLLOWME,
 	EV_TAUNT_GETFLAG,
 	EV_TAUNT_GUARDBASE,
-	EV_TAUNT_PATROL
+	EV_TAUNT_PATROL,
 
+	EV_FLAWLESS,
+	EV_SUDDEN
 } entity_event_t;
 
 
@@ -519,12 +522,12 @@ typedef struct animation_s {
 
 
 typedef enum {
-	TEAM_FREE,
+	TEAM_SPECTATOR = 0,
+	TEAM_FREE = 0,
 	TEAM_RED,
 	TEAM_BLUE,
-	TEAM_SPECTATOR,
 
-	TEAM_NUM_TEAMS
+	TEAM_NUM_TEAMS = 4
 } team_t;
 
 // Time between location updates

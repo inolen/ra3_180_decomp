@@ -74,7 +74,7 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 			cl->ps.persistant[PERS_ACCURACY_COUNT], 
 			cl->ps.persistant[PERS_HOLYSHIT_COUNT], 
 			perfect,
-			cl->ps.persistant[PERS_CAPTURES]);
+			0);
 		j = strlen(entry);
 		if (stringlength + j > 1024)
 			break;
