@@ -938,6 +938,8 @@ typedef enum {
 //
 // per-level limits
 //
+#define MAX_ARENAS		32
+#define MAX_TEAMS		64
 #define	MAX_CLIENTS			64		// absolute limit
 #define MAX_LOCATIONS		64
 
@@ -1055,6 +1057,9 @@ typedef struct playerState_s {
 	int			generic1;
 	int			loopSound;
 	int			jumppad_ent;	// jumppad entity hit this frame
+
+	// clients being spied on
+	int			pip[2];
 
 	// not communicated over the net at all
 	int			ping;			// server to game info for scoreboard
