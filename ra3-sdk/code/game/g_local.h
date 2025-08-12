@@ -633,6 +633,7 @@ void G_RunClient( gentity_t *ent );
 //
 qboolean OnSameTeam( gentity_t *ent1, gentity_t *ent2 );
 void Team_CheckDroppedItem( gentity_t *dropped );
+int Target_GetLocation( gentity_t *ent, char *out, int max );
 
 //
 // g_mem.c
@@ -708,6 +709,7 @@ extern	vmCvar_t	g_dmflags;
 extern	vmCvar_t	g_fraglimit;
 extern	vmCvar_t	g_timelimit;
 extern	vmCvar_t	g_capturelimit;
+extern	vmCvar_t	g_location;
 extern	vmCvar_t	g_friendlyFire;
 extern	vmCvar_t	g_password;
 extern	vmCvar_t	g_needpass;
@@ -735,7 +737,29 @@ extern	vmCvar_t	g_filterBan;
 extern	vmCvar_t	g_smoothClients;
 extern	vmCvar_t	pmove_fixed;
 extern	vmCvar_t	pmove_msec;
-extern	vmCvar_t	g_rankings;
+
+extern	vmCvar_t	g_version;
+extern	vmCvar_t	g_voteInterval;
+extern	vmCvar_t	g_compmodeBlackout;
+extern	vmCvar_t	g_timeLeft;
+extern	vmCvar_t	g_lightningDamage;
+extern	vmCvar_t	net_port;
+extern	vmCvar_t	g_chatFlood;
+extern	vmCvar_t	g_trackPlayers;
+extern	vmCvar_t	g_trackStats;
+extern	vmCvar_t	g_statsThreshold;
+extern	vmCvar_t	g_rotateLogs;
+extern	vmCvar_t	g_funMode;
+extern	vmCvar_t	g_autoBalance;
+extern	vmCvar_t	g_timeouts;
+extern	vmCvar_t	g_httpd;
+extern	vmCvar_t	g_pipCompOnly;
+extern	vmCvar_t	g_pipAllow;
+extern	vmCvar_t	fs_homepath;
+extern	vmCvar_t	fs_game;
+extern	vmCvar_t	fs_basepath;
+extern	vmCvar_t	g_votePercent;
+extern	vmCvar_t	g_truePing;
 
 void	trap_Printf( const char *fmt );
 void	trap_Error( const char *fmt );

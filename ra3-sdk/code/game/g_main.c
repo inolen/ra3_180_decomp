@@ -43,6 +43,7 @@ vmCvar_t	g_dmflags;
 vmCvar_t	g_fraglimit;
 vmCvar_t	g_timelimit;
 vmCvar_t	g_capturelimit;
+vmCvar_t	g_location;
 vmCvar_t	g_friendlyFire;
 vmCvar_t	g_password;
 vmCvar_t	g_needpass;
@@ -79,40 +80,62 @@ vmCvar_t	g_filterBan;
 vmCvar_t	g_smoothClients;
 vmCvar_t	pmove_fixed;
 vmCvar_t	pmove_msec;
-vmCvar_t	g_rankings;
-vmCvar_t	g_listEntity;
+
+vmCvar_t	g_version;
+vmCvar_t	g_voteInterval;
+vmCvar_t	g_compmodeBlackout;
+vmCvar_t	g_timeLeft;
+vmCvar_t	g_lightningDamage;
+vmCvar_t	net_port;
+vmCvar_t	g_chatFlood;
+vmCvar_t	g_trackPlayers;
+vmCvar_t	g_trackStats;
+vmCvar_t	g_statsThreshold;
+vmCvar_t	g_rotateLogs;
+vmCvar_t	g_funMode;
+vmCvar_t	g_autoBalance;
+vmCvar_t	g_timeouts;
+vmCvar_t	g_httpd;
+vmCvar_t	g_pipCompOnly;
+vmCvar_t	g_pipAllow;
+vmCvar_t	fs_homepath;
+vmCvar_t	fs_game;
+vmCvar_t	fs_basepath;
+vmCvar_t	g_votePercent;
+vmCvar_t	g_truePing;
+vmCvar_t	sv_fps;
 
 static cvarTable_t		gameCvarTable[] = {
 	// don't override the cheat state set by the system
 	{ &g_cheats, "sv_cheats", "", 0, 0, qfalse },
 
 	// noset vars
-	{ NULL, "gamename", GAMEVERSION , CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
-	{ NULL, "gamedate", __DATE__ , CVAR_ROM, 0, qfalse  },
+	{ NULL, "gamename", "arena", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
+	{ NULL, "gamedate", GAMEDATE, CVAR_ROM, 0, qfalse  },
 	{ &g_restarted, "g_restarted", "0", CVAR_ROM, 0, qfalse  },
 	{ NULL, "sv_mapname", "", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
 
 	// latched vars
-	{ &g_gametype, "g_gametype", "0", CVAR_SERVERINFO | CVAR_USERINFO | CVAR_LATCH, 0, qfalse  },
+	{ &g_gametype, "g_gametype", "8", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
 
 	{ &g_maxclients, "sv_maxclients", "8", CVAR_SERVERINFO | CVAR_LATCH | CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_maxGameClients, "g_maxGameClients", "0", CVAR_SERVERINFO | CVAR_LATCH | CVAR_ARCHIVE, 0, qfalse  },
 
 	// change anytime vars
 	{ &g_dmflags, "dmflags", "0", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qtrue  },
-	{ &g_fraglimit, "fraglimit", "20", CVAR_SERVERINFO | CVAR_ARCHIVE | CVAR_NORESTART, 0, qtrue },
+	{ &g_fraglimit, "fraglimit", "0", CVAR_SERVERINFO | CVAR_ARCHIVE | CVAR_ROM | CVAR_NORESTART, 0, qtrue },
 	{ &g_timelimit, "timelimit", "0", CVAR_SERVERINFO | CVAR_ARCHIVE | CVAR_NORESTART, 0, qtrue },
 	{ &g_capturelimit, "capturelimit", "8", CVAR_SERVERINFO | CVAR_ARCHIVE | CVAR_NORESTART, 0, qtrue },
 
 	{ &g_synchronousClients, "g_synchronousClients", "0", CVAR_SYSTEMINFO, 0, qfalse  },
 
-	{ &g_friendlyFire, "g_friendlyFire", "0", CVAR_ARCHIVE, 0, qtrue  },
-
-	{ &g_teamAutoJoin, "g_teamAutoJoin", "0", CVAR_ARCHIVE  },
+	{ &g_location, "location", "0", CVAR_SYSTEMINFO, 0, qfalse },
+	{ &g_friendlyFire, "g_friendlyFire", "1", CVAR_ARCHIVE, 0, qtrue  },
+	{ &g_teamAutoJoin, "g_teamAutoJoin", "0", CVAR_ARCHIVE, qfalse  },
 	{ &g_teamForceBalance, "g_teamForceBalance", "0", CVAR_ARCHIVE  },
 
 	{ &g_warmup, "g_warmup", "20", CVAR_ARCHIVE, 0, qtrue  },
-	{ &g_doWarmup, "g_doWarmup", "0", 0, 0, qtrue  },
+	{ &g_doWarmup, "g_doWarmup", "0", CVAR_ARCHIVE, 0, qtrue  },
 	{ &g_log, "g_log", "games.log", CVAR_ARCHIVE, 0, qfalse  },
 	{ &g_logSync, "g_logSync", "0", CVAR_ARCHIVE, 0, qfalse  },
 
@@ -143,14 +166,34 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_podiumDrop, "g_podiumDrop", "70", 0, 0, qfalse },
 
 	{ &g_allowVote, "g_allowVote", "1", CVAR_ARCHIVE, 0, qfalse },
-	{ &g_listEntity, "g_listEntity", "0", 0, 0, qfalse },
 
-	{ &g_smoothClients, "g_smoothClients", "1", 0, 0, qfalse},
-	{ &pmove_fixed, "pmove_fixed", "0", CVAR_SYSTEMINFO, 0, qfalse},
-	{ &pmove_msec, "pmove_msec", "8", CVAR_SYSTEMINFO, 0, qfalse},
+	{ &g_smoothClients, "g_smoothClients", "1", 0, 0, qfalse },
+	{ &pmove_fixed, "pmove_fixed", "0", CVAR_SYSTEMINFO, 0, qfalse },
+	{ &pmove_msec, "pmove_msec", "8", CVAR_SYSTEMINFO, 0, qfalse },
 
-	{ &g_rankings, "g_rankings", "0", 0, 0, qfalse}
-
+	{ &g_version, "g_version", "RA3 1.8 Jan 11 2009 16:51:05", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
+	{ &g_voteInterval, "g_voteInterval", "120", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_compmodeBlackout, "g_compmodeBlackout", "1", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_timeLeft, "g_timeLeft", "", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
+	{ &g_lightningDamage, "g_lightningDamage", "0.875", CVAR_ARCHIVE, 0, qfalse },
+	{ &net_port, "net_port", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_chatFlood, "g_chatFlood", "2:2:0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_trackPlayers, "g_trackPlayers", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_trackStats, "g_trackStats", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_statsThreshold, "g_statsThreshold", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_rotateLogs, "g_rotateLogs", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_funMode, "g_funMode", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_autoBalance, "g_autoBalance", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_timeouts, "g_timeouts", "2:120", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_httpd, "g_httpd", "0", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_pipCompOnly, "g_pipCompOnly", "1",  CVAR_ARCHIVE, 0, qfalse },
+	{ &g_pipAllow, "g_pipAllow", "3", CVAR_ARCHIVE, 0, qfalse },
+	{ &fs_homepath, "fs_homepath", "", CVAR_ARCHIVE, 0, qfalse },
+	{ &fs_game, "fs_game", "arena", CVAR_ARCHIVE, 0, qfalse },
+	{ &fs_basepath, "fs_basepath", "", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_votePercent, "g_votePercent", "60", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_truePing, "g_truePing", "1", CVAR_ARCHIVE, 0, qtrue },
+	{ &sv_fps, "sv_fps", "20", CVAR_SYSTEMINFO | CVAR_ARCHIVE, 0, qfalse },
 };
 
 static int gameCvarTableSize = sizeof( gameCvarTable ) / sizeof( gameCvarTable[0] );
@@ -1739,11 +1782,4 @@ end = trap_Milliseconds();
 
 	// for tracking changes
 	CheckCvars();
-
-	if (g_listEntity.integer) {
-		for (i = 0; i < MAX_GENTITIES; i++) {
-			G_Printf("%4i: %s\n", i, g_entities[i].classname);
-		}
-		trap_Cvar_Set("g_listEntity", "0");
-	}
 }
