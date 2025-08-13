@@ -970,3 +970,19 @@ int		trap_GeneticParentsAndChildSelection(int numranks, float *ranks, int *paren
 
 void	trap_SnapVector( float *v );
 
+//============================================================================
+
+enum {
+	TBL_BANS,
+	TBL_VOTES,
+	TBL_PLAYERS,
+	TBL_SESSIONS,
+	NUM_TABLES,
+};
+
+static char *tblNames[NUM_TABLES] __attribute__((unused)) = {
+	"IPBans",
+	"Callvotes",
+	"Players",
+	"Sessions",
+};
