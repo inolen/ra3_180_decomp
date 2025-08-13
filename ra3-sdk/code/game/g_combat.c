@@ -49,7 +49,7 @@ AddScore
 Adds score to both the client and his team
 ============
 */
-void AddScore( gentity_t *ent, vec3_t origin, int score ) {
+void AddScore( gentity_t *ent, int score ) {
 	if ( !ent->client ) {
 		return;
 	}
@@ -57,12 +57,13 @@ void AddScore( gentity_t *ent, vec3_t origin, int score ) {
 	if ( level.warmupTime ) {
 		return;
 	}
-	// show score plum
-	ScorePlum(ent, origin, score);
 	//
 	ent->client->ps.persistant[PERS_SCORE] += score;
-	if ( g_gametype.integer == GT_TEAM )
-		level.teamScores[ ent->client->ps.persistant[PERS_TEAM] ] += score;
+
+	if (level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.type == AT_REDROVER) {
+		update_hud_scores(ent->client->ps.persistant[PERS_ARENA]);
+	}
+
 	CalculateRanks();
 }
 
@@ -330,9 +331,9 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		attacker->client->lastkilled_client = self->s.number;
 
 		if ( attacker == self || OnSameTeam (self, attacker ) ) {
-			AddScore( attacker, self->r.currentOrigin, -1 );
+			AddScore( attacker, -1 );
 		} else {
-			AddScore( attacker, self->r.currentOrigin, 1 );
+			AddScore( attacker, 1 );
 
 			if( meansOfDeath == MOD_GAUNTLET ) {
 				
@@ -363,7 +364,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 
 		}
 	} else {
-		AddScore( self, self->r.currentOrigin, -1 );
+		AddScore( self, -1 );
 	}
 
 	// Add team bonuses
