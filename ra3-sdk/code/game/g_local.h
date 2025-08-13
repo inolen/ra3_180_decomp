@@ -355,6 +355,15 @@ typedef struct {
 	int debugDelag;
 } clientPersistant_t;
 
+#define NUM_CLIENT_HISTORY 17
+
+typedef struct {
+	vec3_t mins;
+	vec3_t maxs;
+	vec3_t currentOrigin;
+	int levelTime;
+} clientHistory_t;
+
 // this structure is cleared on each ClientSpawn(),
 // except for 'client->pers' and 'client->sess'
 struct gclient_s {
@@ -416,8 +425,19 @@ struct gclient_s {
 	int			timeResidual;
 
 	char		*areabits;
-};
 
+	int telefragBounceEndFrame;
+	int telefragDir;
+	int observerFlags;
+	int nextObserverChangeTime;
+
+	int historyHead;
+	clientHistory_t history[NUM_CLIENT_HISTORY];
+	clientHistory_t saved;
+
+	int frameOffset;
+	int lastUpdateFrame;
+};
 
 //
 // this structure is cleared as each map is entered
