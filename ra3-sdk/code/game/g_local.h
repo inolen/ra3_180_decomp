@@ -188,6 +188,11 @@ struct gentity_s {
 	float		random;
 
 	gitem_t		*item;			// for bonus items
+
+	int unknown1;
+	int arena;
+	int allowedteam;
+	int addAmmoTime[16];
 };
 
 
