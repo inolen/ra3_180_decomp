@@ -26,6 +26,45 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../lua/lauxlib.h"
 #include "../lua/lualib.h"
 
+static const char *tblCreate[NUM_TABLES] = {
+	"CREATE TABLE IPBans (IP VARCHAR(15), IPMask INT UNSIGNED, Compare INT UNSIGNED, Reason VARCHAR(255), PRIMARY KEY(IPMask, Compare))",
+	"CREATE TABLE Callvotes (Votestring VARCHAR(20), Description VARCHAR(255), Command VARCHAR(255), Percentage INT, PRIMARY KEY(Votestring))",
+	"CREATE TABLE Players (ID INTEGER PRIMARY KEY, Name VARCHAR(36), GUID CHAR(32), Password VARCHAR(64), Flags INT UNSIGNED, Aliases TEXT, IPAddresses TEXT, Connects INT UNSIGNED, Lastseen DATETIME, Playtime INT UNSIGNED)",
+	"CREATE TABLE Sessions (Player INT, Time INT, Duration INT, %s PRIMARY KEY (Player, Time))",
+};
+
+static const char *tblInit[NUM_TABLES] = {
+	"",
+	"",
+	"CREATE UNIQUE INDEX GUID on Players (GUID)",
+	"",
+};
+
+static const char *statsNames[TS_NUM_STATS] = {
+	"TS_KILLS",
+	"TS_DEATHS",
+	"TS_MGSHOT",
+	"TS_MGHIT",
+	"TS_SGSHOT",
+	"TS_SGHIT",
+	"TS_GLHIT",
+	"TS_GLSHOT",
+	"TS_GLSPLASH",
+	"TS_ROCKETSHOT",
+	"TS_ROCKETHIT",
+	"TS_ROCKETSPLASH",
+	"TS_RAILSHOT",
+	"TS_RAILHIT",
+	"TS_LGSHOT",
+	"TS_LGHIT",
+	"TS_PGSHOT",
+	"TS_PGHIT",
+	"TS_AWARDS",
+	"TS_AWARDS_2",
+	"TS_DMGTAKEN",
+	"TS_DMGGIVEN",
+};
+
 level_locals_t	level;
 
 gentity_t		g_entities[MAX_GENTITIES];
@@ -435,11 +474,33 @@ G_InitGame
 ============
 */
 void G_InitGame( int levelTime, int randomSeed, int restart ) {
-	int					i;
+	char logFileName[512];
+	union {
+		char serverInfo[MAX_INFO_STRING];
+		char statDesc[128];
+	} shared;
+	char createQuery[MAX_TOKEN_CHARS];
+	char statFields[MAX_TOKEN_CHARS];
+	int i;
+	char *err;
+	int rows;
+	int cols;
+	char **res;
+	char *q;
+	int stat;
+	int len;
+	int n;
+	int httpdInitialized;
+	qtime_t qt;
 
-	G_Printf ("------- Game Initialization -------\n");
+	err = NULL;
+	rows = -1;
+	cols = -1;
+	q = NULL;
+
+	G_Printf ("------- RA3 Game Initialization -------\n");
 	G_Printf ("gamename: %s\n", GAMEVERSION);
-	G_Printf ("gamedate: %s\n", __DATE__);
+	G_Printf ("gamedate: %s\n", GAMEDATE);
 
 	srand( randomSeed );
 
@@ -457,26 +518,131 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	level.snd_fry = G_SoundIndex("sound/player/fry.wav");	// FIXME standing in lava / slime
 
 	if ( g_gametype.integer != GT_SINGLE_PLAYER && g_log.string[0] ) {
-		if ( g_logSync.integer ) {
-			trap_FS_FOpenFile( g_log.string, &level.logFile, FS_APPEND_SYNC );
+		if ( g_rotateLogs.integer ) {
+			trap_RealTime( &qt );
+			Com_sprintf( logFileName, sizeof( logFileName ), "%s_%s_%d%02i%02i_%02i%02i%02i.log", g_log.string, current_mapname(),
+			             qt.tm_year + 1900, qt.tm_mon + 1, qt.tm_mday, qt.tm_hour, qt.tm_min, qt.tm_sec );
 		} else {
-			trap_FS_FOpenFile( g_log.string, &level.logFile, FS_APPEND );
+			Com_sprintf( logFileName, sizeof( logFileName ), "%s", g_log.string );
 		}
+
+		if ( g_logSync.integer ) {
+			trap_FS_FOpenFile( logFileName, &level.logFile, FS_APPEND_SYNC );
+		} else {
+			trap_FS_FOpenFile( logFileName, &level.logFile, FS_APPEND );
+		}
+
 		if ( !level.logFile ) {
 			G_Printf( "WARNING: Couldn't open logfile: %s\n", g_log.string );
 		} else {
-			char	serverinfo[MAX_INFO_STRING];
-
-			trap_GetServerinfo( serverinfo, sizeof( serverinfo ) );
+			trap_GetServerinfo( shared.serverInfo, sizeof( shared.serverInfo ) );
 
 			G_LogPrintf("------------------------------------------------------------\n" );
-			G_LogPrintf("InitGame: %s\n", serverinfo );
+			G_LogPrintf("InitGame: %s\n", shared.serverInfo );
 		}
+
+		memset( level.logFileName, 0, sizeof( level.logFileName ) );
+		strcpy( level.logFileName, logFileName );
 	} else {
 		G_Printf( "Not logging to disk.\n" );
 	}
 
 	G_InitWorldSession();
+
+	// initialize sqlite
+	if ( !G_OpenDB( &level.db ) ) {
+		// FIXME err is NULL
+		G_Error( "<DB> Could not open database: %s\n", err );
+	} else {
+		G_LogPrintf( "<DB> Database open: %s/%s/ra3.db.\n", fs_homepath.string, fs_game.string );
+	}
+
+	// set default weapon parameters
+	G_SetWeaponDefaults();
+
+	// initialize lua
+	level.lua = luaL_newstate();
+
+	if (!level.lua) {
+		G_Error("<LUA> Could not create state.\n");
+	} else {
+		luaopen_base(level.lua);
+		luaopen_string(level.lua);
+		G_LogPrintf("<LUA> State created.\n");
+	}
+
+	if ( !G_LoadLua( "scripts/game.lua" ) ) {
+		if ( !lua_pcall( level.lua, 0, -1, 0 ) ) {
+			G_Error( "<LUA> %s.\n", lua_tolstring( level.lua, -1, 0 ) );
+		}
+
+		lua_getfield( level.lua, -10002, "init" );
+
+		if ( lua_pcall( level.lua, 0, 0, 0 ) ) {
+			G_LogPrintf( "<LUA> %s.\n", lua_tolstring( level.lua, -1, 0 ) );
+		}
+	}
+
+	// validate sql tables
+	for ( i = 0; i < NUM_TABLES; i++ ) {
+		G_LogPrintf( "<DB> Checking %s table... ", tblNames[i] );
+
+		q = sqlite3_mprintf("SELECT name FROM sqlite_master WHERE type='table' AND name='%s'", tblNames[i] );
+		if (sqlite3_get_table( level.db, q, &res, &rows, &cols, &err)) {
+			G_LogPrintf( "FAIL (%s).\n", err );
+		}
+		sqlite3_free( q );
+		sqlite3_free_table( res );
+
+		if ( rows <= 0 ) {
+			strcpy( createQuery, tblCreate[i] );
+
+			G_LogPrintf( "MISSING. Recreating... " );
+
+			// add in stat fields for sessions table
+			if ( i == 3 ) {
+				len = 0;
+
+				memset( statFields, 0, sizeof( statFields ) );
+
+				for ( stat = 0; stat < TS_NUM_STATS; stat++ ) {
+					n = 0;
+
+					memset( shared.statDesc, 0, sizeof(shared.statDesc) );
+					sprintf( shared.statDesc, "%s INT,", statsNames[stat] );
+					n = strlen( shared.statDesc );
+
+					if ( len + n > sizeof(statFields) ) {
+						break;
+					}
+
+					memcpy( statFields + len, shared.statDesc, n );
+					len += n;
+				}
+
+				statFields[len] = 0;
+
+				sprintf( createQuery, tblCreate[i], statFields );
+			}
+
+			if ( sqlite3_exec( level.db, createQuery, NULL, NULL, &err ) ) {
+				G_LogPrintf( "FAIL (%s).", err );
+				continue;
+			}
+
+			// execute additional queries to initialize the new table
+			if ( tblInit[i][0] ) {
+				if ( sqlite3_exec( level.db, tblInit[i], NULL, NULL, &err ) ) {
+					G_LogPrintf( "FAIL (%s).", err );
+					continue;
+				}
+
+				G_LogPrintf( "SUCCESS.\n" );
+			}
+		} else {
+			G_LogPrintf( "FOUND.\n" );
+		}
+	}
 
 	// initialize all entities for this game
 	memset( g_entities, 0, MAX_GENTITIES * sizeof(g_entities[0]) );
@@ -486,6 +652,9 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	level.maxclients = g_maxclients.integer;
 	memset( g_clients, 0, MAX_CLIENTS * sizeof(g_clients[0]) );
 	level.clients = g_clients;
+
+	// initialize top shot stats for this game
+	memset( level.topShots, 0, sizeof( level.topShots ) );
 
 	// set client fields on player ents
 	for ( i=0 ; i<level.maxclients ; i++ ) {
@@ -513,9 +682,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	G_FindTeams();
 
 	// make sure we have flags for CTF, etc
-	if( g_gametype.integer >= GT_TEAM ) {
-		G_CheckTeamItems();
-	}
+	G_CheckTeamItems();
 
 	SaveRegisteredItems();
 
@@ -533,8 +700,39 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 		G_InitBots( restart );
 	}
 
-	G_RemapTeamShaders();
+	arena_init();
 
+	trap_Cvar_Set( "sv_floodprotect", "0" );
+
+	if ( g_dedicated.integer ) {
+		G_InitMutexes();
+		G_InitThreads();
+
+		if ( g_httpd.integer ) {
+			httpdInitialized = 0;
+
+			while (!httpdInitialized) {
+				G_GetMutex( &httpdInitMutex );
+				httpdInitialized = httpdInitComplete;
+				G_ReleaseMutex( &httpdInitMutex );
+				usleep( 1000 );
+			}
+
+			if ( !G_LoadLua( "scripts/httpd.lua" ) ) {
+				if ( lua_pcall( level.lua, 0, -1, 0 ) ) {
+					G_Error( "<LUA> %s.\n", lua_tolstring( level.lua, -1, 0 ) );
+				}
+
+				lua_getfield( level.lua, -10002, "httpdInit" );
+
+				if ( lua_pcall( level.lua, 0, 0, 0 ) ) {
+					G_LogPrintf( "<LUA> %s.\n", lua_tolstring( level.lua, -1, 0 ) );
+				}
+			}
+		}
+	}
+
+	G_RemapTeamShaders();
 }
 
 
@@ -855,23 +1053,6 @@ void CalculateRanks( void ) {
 			if ( g_gametype.integer == GT_SINGLE_PLAYER && level.numPlayingClients == 1 ) {
 				level.clients[ level.sortedClients[i] ].ps.persistant[PERS_RANK] = rank | RANK_TIED_FLAG;
 			}
-		}
-	}
-
-	// set the CS_SCORES1/2 configstrings, which will be visible to everyone
-	if ( g_gametype.integer >= GT_TEAM ) {
-		trap_SetConfigstring( CS_SCORES1, va("%i", level.teamScores[TEAM_RED] ) );
-		trap_SetConfigstring( CS_SCORES2, va("%i", level.teamScores[TEAM_BLUE] ) );
-	} else {
-		if ( level.numConnectedClients == 0 ) {
-			trap_SetConfigstring( CS_SCORES1, va("%i", SCORE_NOT_PRESENT) );
-			trap_SetConfigstring( CS_SCORES2, va("%i", SCORE_NOT_PRESENT) );
-		} else if ( level.numConnectedClients == 1 ) {
-			trap_SetConfigstring( CS_SCORES1, va("%i", level.clients[ level.sortedClients[0] ].ps.persistant[PERS_SCORE] ) );
-			trap_SetConfigstring( CS_SCORES2, va("%i", SCORE_NOT_PRESENT) );
-		} else {
-			trap_SetConfigstring( CS_SCORES1, va("%i", level.clients[ level.sortedClients[0] ].ps.persistant[PERS_SCORE] ) );
-			trap_SetConfigstring( CS_SCORES2, va("%i", level.clients[ level.sortedClients[1] ].ps.persistant[PERS_SCORE] ) );
 		}
 	}
 
@@ -1539,6 +1720,7 @@ CheckTeamLeader
 ==================
 */
 void CheckTeamLeader( int team ) {
+#if 0
 	int i;
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
@@ -1563,6 +1745,7 @@ void CheckTeamLeader( int team ) {
 			break;
 		}
 	}
+#endif
 }
 
 /*
@@ -1571,7 +1754,10 @@ CheckCvars
 ==================
 */
 void CheckCvars( void ) {
+	static int blackoutMod = -1;
 	static int lastMod = -1;
+
+	(void)blackoutMod;
 
 	if ( g_password.modificationCount != lastMod ) {
 		lastMod = g_password.modificationCount;
