@@ -1570,12 +1570,12 @@ can see the last frag.
 =================
 */
 void CheckExitRules( void ) {
- 	int			i;
-	gclient_t	*cl;
+	int i;
+
 	// if at the intermission, wait for all non-bots to
 	// signal ready, then go to next level
 	if ( level.intermissiontime ) {
-		CheckIntermissionExit ();
+		CheckIntermissionExit();
 		return;
 	}
 
@@ -1587,72 +1587,46 @@ void CheckExitRules( void ) {
 		return;
 	}
 
-	// check for sudden death
-	if ( ScoreIsTied() ) {
-		// always wait for sudden death
-		return;
+	if ( g_timelimit.integer ) {
+		if ( level.time >= level.lastTimeLeftUpdate + 60000 ) {
+			level.lastTimeLeftUpdate = level.time;
+
+			trap_Cvar_Set( "g_timeLeft", va( "%d", ( g_timelimit.integer * 60000 - ( level.time - level.startTime ) ) >= -59999 ?
+			                                       ( g_timelimit.integer * 60000 - ( level.time - level.startTime ) ) / 60000 :
+			                                       0 ) );
+		}
 	}
 
 	if ( g_timelimit.integer && !level.warmupTime ) {
-		if ( level.time - level.startTime >= g_timelimit.integer*60000 ) {
-			trap_SendServerCommand( -1, "print \"Timelimit hit.\n\"");
-			LogExit( "Timelimit hit." );
-			return;
-		}
-	}
+		if ( level.time - level.startTime >= g_timelimit.integer * 60000 ) {
+			if ( g_gametype.integer == GT_CTF || !ScoreIsTied() ) {
+				for ( i = 0; i <= level.lastArena; i++ ) {
+					if ( level.arenas[i].settings.type != AT_CLANARENA ) {
+						continue;
+					}
 
-	if ( level.numPlayingClients < 2 ) {
-		return;
-	}
+					if ( level.arenas[i].state == ROUND_INIT || level.arenas[i].state == ROUND_COUNTDOWN_MATCH ) {
+						continue;
+					}
 
-	if ( g_gametype.integer < GT_CTF && g_fraglimit.integer ) {
-		if ( level.teamScores[TEAM_RED] >= g_fraglimit.integer ) {
-			trap_SendServerCommand( -1, "print \"Red hit the fraglimit.\n\"" );
-			LogExit( "Fraglimit hit." );
-			return;
-		}
+					if ( level.arenas[i].settings.competitionmode ) {
+						if ( level.time - level.startTime >= g_timelimit.integer * 60000 + 900000 ) {
+							break;
+						}
+					} else if ( level.time - level.startTime >= g_timelimit.integer * 60000 + 300000 ) {
+						break;
+					}
 
-		if ( level.teamScores[TEAM_BLUE] >= g_fraglimit.integer ) {
-			trap_SendServerCommand( -1, "print \"Blue hit the fraglimit.\n\"" );
-			LogExit( "Fraglimit hit." );
-			return;
-		}
+					// timelimit not yet hit
+					return;
+				}
 
-		for ( i=0 ; i< g_maxclients.integer ; i++ ) {
-			cl = level.clients + i;
-			if ( cl->pers.connected != CON_CONNECTED ) {
-				continue;
+				trap_SendServerCommand( -1, "print \"Timelimit hit.\n\"" );
+				LogExit( "Timelimit hit." );
 			}
-			if ( cl->sess.sessionTeam != TEAM_FREE ) {
-				continue;
-			}
-
-			if ( cl->ps.persistant[PERS_SCORE] >= g_fraglimit.integer ) {
-				LogExit( "Fraglimit hit." );
-				trap_SendServerCommand( -1, va("print \"%s" S_COLOR_WHITE " hit the fraglimit.\n\"",
-					cl->pers.netname ) );
-				return;
-			}
-		}
-	}
-
-	if ( g_gametype.integer >= GT_CTF && g_capturelimit.integer ) {
-
-		if ( level.teamScores[TEAM_RED] >= g_capturelimit.integer ) {
-			trap_SendServerCommand( -1, "print \"Red hit the capturelimit.\n\"" );
-			LogExit( "Capturelimit hit." );
-			return;
-		}
-
-		if ( level.teamScores[TEAM_BLUE] >= g_capturelimit.integer ) {
-			trap_SendServerCommand( -1, "print \"Blue hit the capturelimit.\n\"" );
-			LogExit( "Capturelimit hit." );
-			return;
 		}
 	}
 }
-
-
 
 /*
 ========================================================================
