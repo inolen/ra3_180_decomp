@@ -255,6 +255,67 @@ typedef struct {
 #define MAX_NETNAME			36
 #define	MAX_VOTE_COUNT		3
 
+enum {
+	TS_WARMUP,
+	TS_MATCH,
+	TS_ROUND,
+	TS_NUM_PERIODS,
+};
+
+enum {
+	TS_KILLS,
+	TS_DEATHS,
+	TS_MGSHOT,
+	TS_MGHIT,
+	TS_SGSHOT,
+	TS_SGHIT,
+	TS_GLHIT,
+	TS_GLSHOT,
+	TS_GLSPLASH,
+	TS_RLSHOT,
+	TS_RLHIT,
+	TS_RLSPLASH,
+	TS_RGSHOT,
+	TS_RGHIT,
+	TS_LGSHOT,
+	TS_LGHIT,
+	TS_PGSHOT,
+	TS_PGHIT,
+	TS_AWARDS1,
+	TS_AWARDS2,
+	TS_DMGTAKEN,
+	TS_DMGGIVEN,
+	TS_NUM_STATS,
+};
+
+typedef enum {
+	INVITE_NONE,
+	INVITE_SPEC,
+	INVITE_COACH,
+} inviteStatus_t;
+
+typedef struct {
+	int damageGiven;
+	int damageTaken;
+	int meansOfDeath;
+	int killedMe;
+} combatStats_t;
+
+typedef struct {
+	int sent;
+	int send;
+	int clientNum;
+	int health;
+	int armor;
+	int mod;
+} killerStats_t;
+
+typedef struct {
+	int targetNum;
+	int attackerNum;
+	int victimNum;
+} lastDamage_t;
+
 // client data that stays across multiple respawns, but is cleared
 // on each level change or team change at ClientBegin()
 typedef struct {
@@ -271,8 +332,28 @@ typedef struct {
 	int			voteCount;			// to prevent people from constantly calling votes
 	int			teamVoteCount;		// to prevent people from constantly calling votes
 	qboolean	teamInfo;			// send team overlay updates?
-} clientPersistant_t;
 
+	team_t originalTeam;
+	int pl;
+	int voted;
+	int damage;
+	int topStats[TS_NUM_PERIODS][TS_NUM_STATS];
+	int votesRemaining;
+	combatStats_t combatStats[MAX_CLIENTS];
+	killerStats_t killerStats;
+	unsigned int dbId;
+	int weaponRank[WP_NUM_WEAPONS];
+	lastDamage_t lastDamage;
+	int lineCount;
+	int floodResetTime;
+	int floodCount;
+	int floodReset;
+	int ignore[MAX_CLIENTS];
+	int sessionKey;
+	char password[8];
+	int trackName;
+	int debugDelag;
+} clientPersistant_t;
 
 // this structure is cleared on each ClientSpawn(),
 // except for 'client->pers' and 'client->sess'
