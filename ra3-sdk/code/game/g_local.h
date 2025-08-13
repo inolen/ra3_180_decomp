@@ -252,6 +252,7 @@ typedef struct {
 } clientSession_t;
 
 //
+#define MAX_TEAMNAME		32
 #define MAX_NETNAME			36
 #define	MAX_VOTE_COUNT		3
 
@@ -439,11 +440,125 @@ struct gclient_s {
 	int lastUpdateFrame;
 };
 
+typedef struct arenaSettings_s {
+	int type;
+	int playersperteam;
+	int rounds;
+	int weapons;
+	int armor;
+	int health;
+	int shells;
+	int bullets;
+	int slugs;
+	int grenades;
+	int rockets;
+	int cells;
+	int plasma;
+	int bfgammo;
+	int fastswitch;
+	int lockarena;
+	int lockcount;
+	int competitionmode;
+	int unbalanced;
+	int roundtimer;
+	int matchtimer;
+	int armorprotect;
+	int healthprotect;
+	int fallingdamage;
+	int excessive;
+	int allow_voting_gametype;
+	int allow_voting_healtharmor;
+	int allow_voting_playersperteam;
+	int allow_voting_rounds;
+	int allow_voting_healtharmorprotect;
+	int allow_voting_weapons;
+	int allow_voting_fallingdamage;
+	int allow_voting_grapple;
+	int allow_voting_excessive;
+	int allow_voting_lockarena;
+	int allow_voting_competitionmode;
+	int allow_voting_roundtimer;
+	int allow_voting_matchtimer;
+	int maxplayers;
+	int dirty;
+} arenaSettings_t;
+
+typedef enum {
+	ROUND_INIT,
+	ROUND_INIT_MATCH,
+	ROUND_COUNTDOWN_MATCH,
+	ROUND_INIT_ROUND,
+	ROUND_COUNTDOWN_ROUND,
+	ROUND_RUNNING,
+	ROUND_OVER,
+	ROUND_WARMUP,
+	ROUND_RESPAWN,
+	ROUND_PAUSED,
+	ROUND_UNPAUSED
+} roundState_t;
+
+typedef struct arenaState_s {
+	int unknown1;
+	int numTeams;
+	int teams[MAX_TEAMS];
+	roundState_t state;
+	roundState_t resumeState;
+	int pauseTime;
+	int paused;
+	int timeoutTeam;
+	int nextCheckFrame;
+	int countdown;
+	char winstring[160];
+	char unknown2[64];
+	arenaSettings_t settings;
+	arenaSettings_t defaults;
+	float voteEndTime;
+	arenaSettings_t ballot;
+	int votesNeeded;
+	int votesYes;
+	int votesNo;
+	gentity_t *voteCaller;
+	int unknown3;
+	int nearTeam;
+	int round;
+	int lastWaitingMessageTime;
+	int lastHudUpdateTime;
+	int numCountdownRestarts;
+	int waitEndTime;
+	int readyCleared;
+	int timeoutSeconds;
+	int roundTied;
+	int roundBeginTime;
+	int matchBeginTime;
+	int suddenDeath;
+} arenaState_t;
+
+typedef struct teamState_s {
+	char name[MAX_TEAMNAME];
+	int unknown1;
+	int arena;
+	int score;
+	int available;
+	int valid;
+	int locked;
+	team_t sessionTeam;
+	gentity_t *captain;
+	inviteStatus_t invites[MAX_CLIENTS];
+	int muted;
+	int timeoutsRemaining;
+} teamState_t;
+
 //
 // this structure is cleared as each map is entered
 //
 #define	MAX_SPAWN_VARS			64
 #define	MAX_SPAWN_VARS_CHARS	4096
+
+typedef struct {
+	int damage;
+	int splashDamage;
+	int splashRadius;
+} missileInfo_t;
 
 typedef struct {
 	struct gclient_s	*clients;		// [maxclients]
@@ -455,6 +570,7 @@ typedef struct {
 	int			warmupTime;			// restart match at this time
 
 	fileHandle_t	logFile;
+	char		logFileName[512];
 
 	// store latched cvars here that we want to get at often
 	int			maxclients;
@@ -493,11 +609,16 @@ typedef struct {
 	int			numVotingClients;		// set by CalculateRanks
 
 	// team voting state
-	char		teamVoteString[2][MAX_STRING_CHARS];
-	int			teamVoteTime[2];		// level.time vote was called
-	int			teamVoteYes[2];
-	int			teamVoteNo[2];
-	int			numteamVotingClients[2];// set by CalculateRanks
+	union {
+		struct {
+			char		teamVoteString[2][MAX_STRING_CHARS];
+			int			teamVoteTime[2];		// level.time vote was called
+			int			teamVoteYes[2];
+			int			teamVoteNo[2];
+			int			numteamVotingClients[2];// set by CalculateRanks
+		};
+		char unknownVote[2084];
+	};
 
 	// spawn variables
 	qboolean	spawning;				// the G_Spawn*() functions are valid
@@ -523,6 +644,18 @@ typedef struct {
 	gentity_t	*locationHead;			// head of the location list
 	int			bodyQueIndex;			// dead bodies
 	gentity_t	*bodyQue[BODY_QUEUE_SIZE];
+
+	int lastArena;
+	arenaState_t arenas[MAX_ARENAS];
+	teamState_t teams[MAX_TEAMS];
+	int restarting;
+	int voteFailTime;
+	int lastTimeLeftUpdate;
+	void *db;
+	gentity_t *topShots[WP_NUM_WEAPONS][MAX_CLIENTS];
+	lua_State *lua;
+	missileInfo_t missileInfo[WP_NUM_WEAPONS];
+	int frameStartTime;
 } level_locals_t;
 
 
