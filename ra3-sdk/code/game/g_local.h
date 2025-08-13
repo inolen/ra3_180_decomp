@@ -981,6 +981,15 @@ void Cmd_TeamUnlock_f( gentity_t *ent );
 void Cmd_TeamCoach_f( gentity_t *ent );
 
 //
+// g_httpd.c
+//
+#ifndef Q3_VM
+extern int httpdInitComplete;
+
+void httpServer();
+#endif
+
+//
 // g_thread.c
 //
 #ifndef Q3_VM
