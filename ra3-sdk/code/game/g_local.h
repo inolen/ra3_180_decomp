@@ -619,7 +619,7 @@ typedef struct {
 	int restarting;
 	int voteFailTime;
 	int lastTimeLeftUpdate;
-	void *db;
+	sqlite3 *db;
 	gentity_t *topShots[WP_NUM_WEAPONS][MAX_CLIENTS];
 	lua_State *lua;
 	missileInfo_t missileInfo[WP_NUM_WEAPONS];
@@ -815,6 +815,20 @@ void DeathmatchScoreboardMessage (gentity_t *client);
 //
 // g_main.c
 //
+typedef struct {
+	vmCvar_t	*vmCvar;
+	char		*cvarName;
+	char		*defaultString;
+	int			cvarFlags;
+	int			modificationCount;  // for tracking changes
+	qboolean	trackChange;	    // track this variable, and announce if changed
+	qboolean teamShader;        // track and if changed, update shader state
+	pthread_mutex_t	mutex;
+} cvarTable_t;
+
+extern cvarTable_t gameCvarTable[];
+extern int gameCvarTableSize;
+
 int G_LoadLua( char *path );
 
 void FindIntermissionPoint( void );
@@ -965,6 +979,32 @@ void Cmd_TeamKick_f( gentity_t *ent );
 void Cmd_TeamLock_f( gentity_t *ent );
 void Cmd_TeamUnlock_f( gentity_t *ent );
 void Cmd_TeamCoach_f( gentity_t *ent );
+
+//
+// g_thread.c
+//
+#ifndef Q3_VM
+extern int threadQuit;
+
+extern pthread_mutex_t gPrintMutex;
+extern pthread_mutex_t gLogPrintMutex;
+extern pthread_mutex_t runningThreadsMutex;
+extern pthread_mutex_t threadQuitMutex;
+extern pthread_mutex_t httpdServerMutex;
+extern pthread_mutex_t httpdInitMutex;
+
+void G_InitThreads();
+void G_ExitThreads();
+
+void G_InitMutexes();
+void G_DestroyMutexes();
+
+int G_GetCvarMutex(vmCvar_t *cvar);
+int G_ReleaseCvarMutex(vmCvar_t *cvar);
+
+int G_GetMutex(pthread_mutex_t *m);
+int G_ReleaseMutex(pthread_mutex_t *m);
+#endif
 
 //
 // g_unlagged.c
