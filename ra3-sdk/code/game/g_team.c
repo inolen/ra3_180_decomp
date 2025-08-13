@@ -29,9 +29,6 @@ typedef struct teamgame_s {
 	int				last_capture_team;
 	flagStatus_t	redStatus;	// CTF
 	flagStatus_t	blueStatus;	// CTF
-	flagStatus_t	flagStatus;	// One Flag CTF
-	int				redTakenTime;
-	int				blueTakenTime;
 } teamgame_t;
 
 teamgame_t teamgame;
@@ -39,18 +36,12 @@ teamgame_t teamgame;
 void Team_SetFlagStatus( int team, flagStatus_t status );
 
 void Team_InitGame( void ) {
-	memset(&teamgame, 0, sizeof teamgame);
+	memset( &teamgame, 0, sizeof( teamgame ) );
 
-	switch( g_gametype.integer ) {
-	case GT_CTF:
-		teamgame.redStatus = -1; // Invalid to force update
-		Team_SetFlagStatus( TEAM_RED, FLAG_ATBASE );
-		teamgame.blueStatus = -1; // Invalid to force update
-		Team_SetFlagStatus( TEAM_BLUE, FLAG_ATBASE );
-		break;
-	default:
-		break;
-	}
+	teamgame.redStatus = teamgame.blueStatus = -1; // Invalid to force update
+
+	Team_SetFlagStatus( TEAM_RED, FLAG_ATBASE );
+	Team_SetFlagStatus( TEAM_BLUE, FLAG_ATBASE );
 }
 
 int OtherTeam(int team) {
@@ -287,53 +278,6 @@ void G_BalanceTeams( int arenaNum ) {
 
 /*
 ==============
-AddTeamScore
-
- used for gametype > GT_TEAM
- for gametype GT_TEAM the level.teamScores is updated in AddScore in g_combat.c
-==============
-*/
-void AddTeamScore(vec3_t origin, int team, int score) {
-	gentity_t	*te;
-
-	te = G_TempEntity(origin, EV_GLOBAL_TEAM_SOUND );
-	te->r.svFlags |= SVF_BROADCAST;
-
-	if ( team == TEAM_RED ) {
-		if ( level.teamScores[ TEAM_RED ] + score == level.teamScores[ TEAM_BLUE ] ) {
-			//teams are tied sound
-			te->s.eventParm = GTS_TEAMS_ARE_TIED;
-		}
-		else if ( level.teamScores[ TEAM_RED ] <= level.teamScores[ TEAM_BLUE ] &&
-					level.teamScores[ TEAM_RED ] + score > level.teamScores[ TEAM_BLUE ]) {
-			// red took the lead sound
-			te->s.eventParm = GTS_REDTEAM_TOOK_LEAD;
-		}
-		else {
-			// red scored sound
-			te->s.eventParm = GTS_REDTEAM_SCORED;
-		}
-	}
-	else {
-		if ( level.teamScores[ TEAM_BLUE ] + score == level.teamScores[ TEAM_RED ] ) {
-			//teams are tied sound
-			te->s.eventParm = GTS_TEAMS_ARE_TIED;
-		}
-		else if ( level.teamScores[ TEAM_BLUE ] <= level.teamScores[ TEAM_RED ] &&
-					level.teamScores[ TEAM_BLUE ] + score > level.teamScores[ TEAM_RED ]) {
-			// blue took the lead sound
-			te->s.eventParm = GTS_BLUETEAM_TOOK_LEAD;
-		}
-		else {
-			// blue scored sound
-			te->s.eventParm = GTS_BLUETEAM_SCORED;
-		}
-	}
-	level.teamScores[ team ] += score;
-}
-
-/*
-==============
 OnSameTeam
 ==============
 */
@@ -394,28 +338,6 @@ void Team_CheckDroppedItem( gentity_t *dropped ) {
 	}
 	else if( dropped->item->giTag == PW_BLUEFLAG ) {
 		Team_SetFlagStatus( TEAM_BLUE, FLAG_DROPPED );
-	}
-}
-
-/*
-================
-Team_ForceGesture
-================
-*/
-void Team_ForceGesture(int team) {
-	int i;
-	gentity_t *ent;
-
-	for (i = 0; i < MAX_CLIENTS; i++) {
-		ent = &g_entities[i];
-		if (!ent->inuse)
-			continue;
-		if (!ent->client)
-			continue;
-		if (ent->client->sess.sessionTeam != team)
-			continue;
-		//
-		ent->flags |= FL_FORCE_GESTURE;
 	}
 }
 
@@ -647,62 +569,6 @@ void Team_ReturnFlagSound( gentity_t *ent, int team ) {
 	te->r.svFlags |= SVF_BROADCAST;
 }
 
-void Team_TakeFlagSound( gentity_t *ent, int team ) {
-	gentity_t	*te;
-
-	if (ent == NULL) {
-		G_Printf ("Warning:  NULL passed to Team_TakeFlagSound\n");
-		return;
-	}
-
-	// only play sound when the flag was at the base
-	// or not picked up the last 10 seconds
-	switch(team) {
-		case TEAM_RED:
-			if( teamgame.blueStatus != FLAG_ATBASE ) {
-				if (teamgame.blueTakenTime > level.time - 10000)
-					return;
-			}
-			teamgame.blueTakenTime = level.time;
-			break;
-
-		case TEAM_BLUE:	// CTF
-			if( teamgame.redStatus != FLAG_ATBASE ) {
-				if (teamgame.redTakenTime > level.time - 10000)
-					return;
-			}
-			teamgame.redTakenTime = level.time;
-			break;
-	}
-
-	te = G_TempEntity( ent->s.pos.trBase, EV_GLOBAL_TEAM_SOUND );
-	if( team == TEAM_BLUE ) {
-		te->s.eventParm = GTS_RED_TAKEN;
-	}
-	else {
-		te->s.eventParm = GTS_BLUE_TAKEN;
-	}
-	te->r.svFlags |= SVF_BROADCAST;
-}
-
-void Team_CaptureFlagSound( gentity_t *ent, int team ) {
-	gentity_t	*te;
-
-	if (ent == NULL) {
-		G_Printf ("Warning:  NULL passed to Team_CaptureFlagSound\n");
-		return;
-	}
-
-	te = G_TempEntity( ent->s.pos.trBase, EV_GLOBAL_TEAM_SOUND );
-	if( team == TEAM_BLUE ) {
-		te->s.eventParm = GTS_BLUE_CAPTURE;
-	}
-	else {
-		te->s.eventParm = GTS_RED_CAPTURE;
-	}
-	te->r.svFlags |= SVF_BROADCAST;
-}
-
 void Team_ReturnFlag( int team ) {
 	Team_ReturnFlagSound(Team_ResetFlag(team), team);
 	PrintMsg(NULL, "The %s flag has returned!\n", TeamName(team));
@@ -744,12 +610,18 @@ Team_DroppedFlagThink
 int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 	int			i;
 	gentity_t	*player;
-	gclient_t	*cl = other->client;
+	gclient_t	*cl;
+	int			our_flag;
 	int			enemy_flag;
+	gentity_t *te;
+
+	cl = other->client;
 
 	if (cl->sess.sessionTeam == TEAM_RED) {
+		our_flag = PW_REDFLAG;
 		enemy_flag = PW_BLUEFLAG;
 	} else {
+		our_flag = PW_BLUEFLAG;
 		enemy_flag = PW_REDFLAG;
 	}
 
@@ -767,8 +639,9 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 
 	// the flag is at home base.  if the player has the enemy
 	// flag, he's just won!
-	if (!cl->ps.powerups[enemy_flag])
+	if ( !cl->ps.powerups[enemy_flag] ) {
 		return 0; // We don't have the flag
+	}
 
 	PrintMsg( NULL, "%s" S_COLOR_WHITE " captured the %s flag!\n", cl->pers.netname, TeamName(OtherTeam(team)));
 
@@ -778,57 +651,52 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 	teamgame.last_capture_team = team;
 
 	// Increase the team's score
-	AddTeamScore(ent->s.pos.trBase, other->client->sess.sessionTeam, 1);
-	Team_ForceGesture(other->client->sess.sessionTeam);
-
+	level.teamScores[other->client->sess.sessionTeam]++;
 	other->client->pers.teamState.captures++;
-	// add the sprite over the player's head
-	other->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
-	other->client->ps.eFlags |= EF_AWARD_CAP;
-	other->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 
 	// other gets another 10 frag bonus
 	AddScore(other, CTF_CAPTURE_BONUS);
 
-	Team_CaptureFlagSound( ent, team );
+	// play sound
+	te = G_TempEntity( ent->s.pos.trBase, EV_GLOBAL_SOUND );
+	te->s.eventParm = G_SoundIndex( our_flag == PW_REDFLAG ? "sound/teamplay/flagcap_red.wav" : "sound/teamplay/flagcap_blu.wav" );
+	te->r.svFlags |= SVF_BROADCAST;
 
 	// Ok, let's do the player loop, hand out the bonuses
 	for (i = 0; i < g_maxclients.integer; i++) {
 		player = &g_entities[i];
-		if (!player->inuse)
+
+		if (!player->inuse) {
 			continue;
+		}
 
-		if (player->client->sess.sessionTeam !=
-			cl->sess.sessionTeam) {
+		if (player->client->sess.sessionTeam != cl->sess.sessionTeam) {
 			player->client->pers.teamState.lasthurtcarrier = -5;
-		} else if (player->client->sess.sessionTeam ==
-			cl->sess.sessionTeam) {
-			if (player != other)
+		} else if (player->client->sess.sessionTeam == cl->sess.sessionTeam) {
+			if (player != other) {
 				AddScore(player, CTF_TEAM_BONUS);
+			}
+
 			// award extra points for capture assists
-			if (player->client->pers.teamState.lastreturnedflag + 
-				CTF_RETURN_FLAG_ASSIST_TIMEOUT > level.time) {
-				AddScore (player, CTF_RETURN_FLAG_ASSIST_BONUS);
-				other->client->pers.teamState.assists++;
+			if ( player->client->pers.teamState.lastreturnedflag + CTF_RETURN_FLAG_ASSIST_TIMEOUT > level.time ) {
+				PrintMsg( NULL, "%s^7 gets an assist for returning the %s flag!\n",
+				          player->client->pers.netname, TeamName( team ) );
 
-				player->client->ps.persistant[PERS_HOLYSHIT_COUNT]++;
-				// add the sprite over the player's head
-				player->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
-				player->client->ps.eFlags |= EF_AWARD_HOLYSHIT;
-				player->client->rewardTime = level.time + REWARD_SPRITE_TIME;
-
-			} else if (player->client->pers.teamState.lastfraggedcarrier + 
-				CTF_FRAG_CARRIER_ASSIST_TIMEOUT > level.time) {
-				AddScore(player, CTF_FRAG_CARRIER_ASSIST_BONUS);
+				AddScore( player, CTF_RETURN_FLAG_ASSIST_BONUS );
 				other->client->pers.teamState.assists++;
-				player->client->ps.persistant[PERS_HOLYSHIT_COUNT]++;
-				// add the sprite over the player's head
-				player->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
-				player->client->ps.eFlags |= EF_AWARD_HOLYSHIT;
-				player->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+			}
+
+			if ( player->client->pers.teamState.lastfraggedcarrier + CTF_FRAG_CARRIER_ASSIST_TIMEOUT > level.time ) {
+
+				PrintMsg( NULL, "%s^7 gets an assist for fragging the %s flag carrier!\n",
+				          player->client->pers.netname, TeamName( OtherTeam( team ) ) );
+
+				AddScore( player, CTF_FRAG_CARRIER_ASSIST_BONUS );
+				other->client->pers.teamState.assists++;
 			}
 		}
 	}
+
 	Team_ResetFlags();
 
 	CalculateRanks();
@@ -842,16 +710,17 @@ int Team_TouchEnemyFlag( gentity_t *ent, gentity_t *other, int team ) {
 	PrintMsg (NULL, "%s" S_COLOR_WHITE " got the %s flag!\n",
 		other->client->pers.netname, TeamName(team));
 
+	AddScore( other, CTF_FLAG_BONUS );
+
 	if (team == TEAM_RED)
 		cl->ps.powerups[PW_REDFLAG] = INT_MAX; // flags never expire
 	else
 		cl->ps.powerups[PW_BLUEFLAG] = INT_MAX; // flags never expire
 
-	Team_SetFlagStatus( team, FLAG_TAKEN );
 
-	AddScore(other, CTF_FLAG_BONUS);
 	cl->pers.teamState.flagsince = level.time;
-	Team_TakeFlagSound( ent, team );
+
+	Team_SetFlagStatus( team, FLAG_TAKEN );
 
 	return -1; // Do not respawn this automatically, but do delete it if it was FL_DROPPED
 }
