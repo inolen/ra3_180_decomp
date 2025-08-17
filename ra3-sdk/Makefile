@@ -50,7 +50,8 @@ endif
 # qagame
 # ------------------------------------------------------------------------------
 
-QAGAME_SRC = $(SRCDIR)/game/q_math.c \
+QAGAME_SRC = $(SRCDIR)/sqlite/sqlite3.c \
+             $(SRCDIR)/game/q_math.c \
              $(SRCDIR)/game/q_shared.c \
              $(SRCDIR)/game/ai_chat.c \
              $(SRCDIR)/game/ai_cmd.c \
