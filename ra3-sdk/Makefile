@@ -51,6 +51,9 @@ endif
 # ------------------------------------------------------------------------------
 
 QAGAME_SRC = $(SRCDIR)/sqlite/sqlite3.c \
+             $(SRCDIR)/httpd/api.c \
+             $(SRCDIR)/httpd/ip_acl.c \
+             $(SRCDIR)/httpd/protocol.c \
              $(SRCDIR)/game/q_math.c \
              $(SRCDIR)/game/q_shared.c \
              $(SRCDIR)/game/ai_chat.c \
