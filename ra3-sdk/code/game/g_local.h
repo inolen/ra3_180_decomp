@@ -981,6 +981,14 @@ void Cmd_TeamUnlock_f( gentity_t *ent );
 void Cmd_TeamCoach_f( gentity_t *ent );
 
 //
+// g_db.c
+//
+#ifndef Q3_VM
+int G_OpenDB(sqlite3 **db);
+void DB_UpdateAliases(gentity_t *ent);
+#endif
+
+//
 // g_httpd.c
 //
 #ifndef Q3_VM
