@@ -26,6 +26,23 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "bg_public.h"
 #include "g_public.h"
 
+/* include exteral includes when building shared library */
+#ifndef Q3_VM
+
+/* override __noreturn__ so codegen matches */
+#define __noreturn__
+#include <pthread.h>
+#undef __noreturn__
+
+/* manually declare usleep avoid syscall symbol collision */
+#include <sys/types.h>
+int usleep(__useconds_t us);
+
+#include "../lua/lua.h"
+#include "../sqlite/sqlite3.h"
+
+#endif
+
 //==================================================================
 
 // the "gameversion" client command will print this plus compile date
