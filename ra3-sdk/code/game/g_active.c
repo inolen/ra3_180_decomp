@@ -717,6 +717,74 @@ void SendPendingPredictableEvents( playerState_t *ps ) {
 
 /*
 ==============
+PausedThink
+==============
+*/
+void PausedThink(gentity_t *ent, usercmd_t *ucmd) {
+	// stripped down version of ClientThink_real
+	pmove_t pm;
+	gclient_t *client;
+	int oldEventSequence;
+
+	client = ent->client;
+	client->ps.pm_type = PM_FREEZE;
+	client->ps.gravity = g_gravity.value;
+	client->ps.speed = g_speed.value;
+
+	oldEventSequence = client->ps.eventSequence;
+
+	memset(&pm, 0, sizeof(pm));
+	pm.ps = &client->ps;
+	pm.cmd = *ucmd;
+	if (pm.ps->pm_type == PM_DEAD) {
+		pm.tracemask = MASK_PLAYERSOLID & ~CONTENTS_BODY;
+	} else if (ent->r.svFlags & SVF_BOT) {
+		pm.tracemask = MASK_PLAYERSOLID | CONTENTS_BOTCLIP;
+	} else {
+		pm.tracemask = MASK_PLAYERSOLID;
+	}
+	pm.trace = trap_Trace;
+	pm.pointcontents = trap_PointContents;
+	pm.debugLevel = g_debugMove.integer;
+	pm.noFootsteps = (g_dmflags.integer & DF_NO_FOOTSTEPS) > 0;
+	pm.pmove_fixed = pmove_fixed.integer | client->pers.pmoveFixed;
+	pm.pmove_msec = pmove_msec.integer;
+	VectorCopy(client->ps.origin, client->oldOrigin);
+
+	Pmove(&pm);
+
+	if (ent->client->ps.eventSequence != oldEventSequence) {
+		ent->eventTime = level.time;
+	}
+
+	BG_PlayerStateToEntityState(&ent->client->ps, &ent->s, qtrue);
+	SendPendingPredictableEvents(&ent->client->ps);
+
+	VectorCopy(ent->s.pos.trBase, ent->r.currentOrigin);
+	VectorCopy(pm.mins, ent->r.mins);
+	VectorCopy(pm.maxs, ent->r.maxs);
+	ent->waterlevel = pm.waterlevel;
+	ent->watertype = pm.watertype;
+
+	ClientEvents(ent, oldEventSequence);
+
+	trap_LinkEntity (ent);
+
+	VectorCopy(ent->client->ps.origin, ent->r.currentOrigin);
+
+	BotTestAAS(ent->r.currentOrigin);
+
+	if (ent->client->ps.eventSequence != oldEventSequence) {
+		ent->eventTime = level.time;
+	}
+
+	client->oldbuttons = client->buttons;
+	client->buttons = ucmd->buttons;
+	client->latched_buttons |= client->buttons & ~client->oldbuttons;
+}
+
+/*
+==============
 ClientThink
 
 This will be called once for each client frame, which will
@@ -727,11 +795,19 @@ once for each server frame, which makes for smooth demo recording.
 ==============
 */
 void ClientThink_real( gentity_t *ent ) {
-	gclient_t	*client;
-	pmove_t		pm;
-	int			oldEventSequence;
-	int			msec;
-	usercmd_t	*ucmd;
+	pmove_t pm;
+	gclient_t *client;
+	int oldEventSequence;
+	int msec;
+	usercmd_t *ucmd;
+	int unknown1;
+	int unknown2;
+	int unknown3;
+
+	// FIXME required to pad the stack so the temporary floats land in the right spot
+	(void)unknown1;
+	(void)unknown2;
+	(void)unknown3;
 
 	client = ent->client;
 
@@ -752,10 +828,14 @@ void ClientThink_real( gentity_t *ent ) {
 //		G_Printf("serverTime >>>>>\n" );
 	} 
 
+	client->frameOffset = trap_Milliseconds() - level.frameStartTime;
+	client->lastUpdateFrame = level.framenum;
+
 	msec = ucmd->serverTime - client->ps.commandTime;
 	// following others may result in bad times, but we still want
 	// to check for follow toggles
-	if ( msec < 1 && client->sess.spectatorState != SPECTATOR_FOLLOW ) {
+	if (msec < 1 && client->sess.spectatorState != SPECTATOR_FOLLOW &&
+	                client->sess.spectatorState != SPECTATOR_UNKNOWN) {
 		return;
 	}
 	if ( msec > 200 ) {
@@ -775,6 +855,11 @@ void ClientThink_real( gentity_t *ent ) {
 		//	return;
 	}
 
+	if (level.arenas[client->ps.persistant[PERS_ARENA]].paused) {
+		PausedThink(ent, ucmd);
+		return;
+	}
+
 	//
 	// check for exiting intermission
 	//
@@ -784,11 +869,11 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 
 	// spectators don't do much
-	if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
-		if ( client->sess.spectatorState == SPECTATOR_SCOREBOARD ) {
+	if (client->sess.sessionTeam == TEAM_SPECTATOR && (client->ps.persistant[PERS_ARENA] || idmap)) {
+		if (client->sess.spectatorState == SPECTATOR_SCOREBOARD) {
 			return;
 		}
-		SpectatorThink( ent, ucmd );
+		SpectatorThink(ent, ucmd);
 		return;
 	}
 
@@ -832,8 +917,9 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// check for the hit-scan gauntlet, don't let the action
 	// go through as an attack unless it actually hits something
-	if ( client->ps.weapon == WP_GAUNTLET && !( ucmd->buttons & BUTTON_TALK ) &&
-		( ucmd->buttons & BUTTON_ATTACK ) && client->ps.weaponTime <= 0 ) {
+	if (client->ps.weapon == WP_GAUNTLET && !(ucmd->buttons & BUTTON_TALK) &&
+	    (ucmd->buttons & BUTTON_ATTACK) && client->ps.weaponTime <= 0 &&
+	    !(client->ps.pm_flags & PMF_RESPAWNED)) {
 		pm.gauntletHit = CheckGauntletAttack( ent );
 	}
 
@@ -863,18 +949,54 @@ void ClientThink_real( gentity_t *ent ) {
 
 	VectorCopy( client->ps.origin, client->oldOrigin );
 
+	// jitter around to fill arena without telefragging
+	if (client->telefragBounceEndFrame && client->telefragBounceEndFrame >= level.framenum) {
+		pm.tracemask = CONTENTS_SOLID;
+
+		switch (client->telefragDir) {
+			case 0:
+				pm.cmd.forwardmove = 0;
+				pm.cmd.rightmove = 127;
+				break;
+			case 45:
+				pm.cmd.forwardmove = 127;
+				pm.cmd.rightmove = 127;
+				break;
+			case 90:
+				pm.cmd.forwardmove = 127;
+				pm.cmd.rightmove = 0;
+				break;
+			case 135:
+				pm.cmd.forwardmove = 127;
+				pm.cmd.rightmove = -127;
+				break;
+			case 180:
+				pm.cmd.forwardmove = 0;
+				pm.cmd.rightmove = -127;
+				break;
+			case 225:
+				pm.cmd.forwardmove = -127;
+				pm.cmd.rightmove = -127;
+				break;
+			case 270:
+				pm.cmd.forwardmove = -127;
+				pm.cmd.rightmove = 0;
+				break;
+			default:
+				pm.cmd.forwardmove = -127;
+				pm.cmd.rightmove = 127;
+				break;
+		}
+	}
+
 	Pmove (&pm);
 
 	// save results of pmove
 	if ( ent->client->ps.eventSequence != oldEventSequence ) {
 		ent->eventTime = level.time;
 	}
-	if (g_smoothClients.integer) {
-		BG_PlayerStateToEntityStateExtraPolate( &ent->client->ps, &ent->s, ent->client->ps.commandTime, qtrue );
-	}
-	else {
-		BG_PlayerStateToEntityState( &ent->client->ps, &ent->s, qtrue );
-	}
+
+	BG_PlayerStateToEntityState( &ent->client->ps, &ent->s, qtrue );
 	SendPendingPredictableEvents( &ent->client->ps );
 
 	if ( !( ent->client->ps.eFlags & EF_FIRING ) ) {
@@ -920,21 +1042,14 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// check for respawning
 	if ( client->ps.stats[STAT_HEALTH] <= 0 ) {
-		// wait for the attack button to be pressed
 		if ( level.time > client->respawnTime ) {
-			// forcerespawn is to prevent users from waiting out powerups
-			if ( g_forcerespawn.integer > 0 && 
-				( level.time - client->respawnTime ) > g_forcerespawn.integer * 1000 ) {
-				respawn( ent );
-				return;
-			}
-		
-			// pressing attack or use is the normal respawn method
-			if ( ucmd->buttons & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) ) {
-				respawn( ent );
-			}
+			respawn( ent );
 		}
 		return;
+	}
+
+	if (level.arenas[client->ps.persistant[PERS_ARENA]].settings.excessive && (ucmd->buttons & BUTTON_ATTACK)) {
+		ent->addAmmoTime[client->ps.weapon] = level.time + weaponData[client->ps.weapon].excessiveAddTime * 4;
 	}
 
 	// perform once-a-second actions
