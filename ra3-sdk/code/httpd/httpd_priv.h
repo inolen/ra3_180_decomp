@@ -51,10 +51,12 @@ extern "C" {
 char * httpd_unescape __ANSI_PROTO((char*));
 char *httpd_escape_string __ANSI_PROTO((char*));
 char httpd_from_hex  __ANSI_PROTO((char));
+int httpd_decode __ANSI_PROTO((char*, char*, int));
 
 
 void httpd_catFile __ANSI_PROTO((httpd*, char*));
 void httpd_send403 __ANSI_PROTO((httpd*));
+void httpd_send304 __ANSI_PROTO((httpd*));
 void httpd_send404 __ANSI_PROTO((httpd*));
 void httpd_sendText __ANSI_PROTO((httpd*, char*));
 void httpd_sendFile __ANSI_PROTO((httpd*, char*));

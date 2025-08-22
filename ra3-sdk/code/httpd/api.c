@@ -452,11 +452,12 @@ int httpdGetConnection(server, timeout)
 int httpdReadRequest(server)
 	httpd	*server;
 {
+	int	httpd_decode();
+
 	static	char	buf[HTTP_MAX_LEN];
 	int	count,
 		inHeaders;
 	char	*cp, *cp2;
-	int	httpd_decode();
 
 
 	/*

@@ -84,10 +84,7 @@ extern "C" {
 #define HTTP_ACL_PERMIT		1
 #define HTTP_ACL_DENY		2
 
-
-
-extern char 	LIBHTTPD_VERSION[],
-		LIBHTTPD_VENDOR[];
+extern char    LIBHTTPD_VERSION[];
 
 /***********************************************************************
 ** Type Definitions
@@ -187,6 +184,7 @@ int httpdAddVariable __ANSI_PROTO((httpd*,char*, char*));
 int httpdGetConnection __ANSI_PROTO((httpd*, struct timeval*));
 int httpdReadRequest __ANSI_PROTO((httpd*));
 int httpdCheckAcl __ANSI_PROTO((httpd*, httpAcl*));
+void httpdAuthenticate __ANSI_PROTO((httpd*, char*));
 
 char *httpdRequestMethodName __ANSI_PROTO((httpd*));
 char *httpdUrlEncode __ANSI_PROTO((char *));
@@ -195,8 +193,10 @@ void httpdAddHeader __ANSI_PROTO((httpd*, char*));
 void httpdSetContentType __ANSI_PROTO((httpd*, char*));
 void httpdSetResponse __ANSI_PROTO((httpd*, char*));
 void httpdEndRequest __ANSI_PROTO((httpd*));
+void httpdForceAuthenticate __ANSI_PROTO((httpd*, char*));
 
 httpd *httpdCreate __ANSI_PROTO(());
+void httpdDestroy __ANSI_PROTO((httpd*));
 void httpdFreeVariables __ANSI_PROTO((httpd*));
 void httpdDumpVariables __ANSI_PROTO((httpd*));
 void httpdOutput __ANSI_PROTO((httpd*, char*));
@@ -216,7 +216,6 @@ httpVar	*httpdGetVariableByPrefixedName __ANSI_PROTO((httpd*, char*, char*));
 httpVar *httpdGetNextVariableByPrefix __ANSI_PROTO((httpVar*, char*));
 
 httpAcl *httpdAddAcl __ANSI_PROTO((httpd*, httpAcl*, char*, int));
-
 
 /***********************************************************************
 ** Standard header file footer.  
