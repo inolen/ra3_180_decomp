@@ -577,7 +577,8 @@ typedef struct {
 	int			numVotingClients;		// set by CalculateRanks
 
 	// team voting state
-	int unused[521];
+	int votePassPercent;
+	int unused[520];
 
 	// spawn variables
 	qboolean	spawning;				// the G_Spawn*() functions are valid

@@ -1761,32 +1761,45 @@ CheckVote
 ==================
 */
 void CheckVote( void ) {
-	if ( level.voteExecuteTime && level.voteExecuteTime < level.time ) {
-		level.voteExecuteTime = 0;
-		trap_SendConsoleCommand( EXEC_APPEND, va("%s\n", level.voteString ) );
-	}
+	float passVotes;
+
 	if ( !level.voteTime ) {
 		return;
 	}
+
 	if ( level.time - level.voteTime >= VOTE_TIME ) {
 		trap_SendServerCommand( -1, "print \"Vote failed.\n\"" );
+		level.voteFailTime = level.time;
 	} else {
-		// ATVI Q3 1.32 Patch #9, WNF
-		if ( level.voteYes > level.numVotingClients/2 ) {
-			// execute the command, then remove the vote
+		passVotes = level.numVotingClients * ( level.votePassPercent > 0 ? level.votePassPercent / 100.0f : g_votePercent.integer / 100.0f );
+
+		if ( level.voteYes >= passVotes ) {
 			trap_SendServerCommand( -1, "print \"Vote passed.\n\"" );
-			level.voteExecuteTime = level.time + 3000;
-		} else if ( level.voteNo >= level.numVotingClients/2 ) {
-			// same behavior as a timeout
+
+			if ( strstr( level.voteString, "map_restart" ) == level.voteString ) {
+				level.restarting = 1;
+				LogExit( "Restarting Map..." );
+			} else if ( strstr( level.voteString, "map" ) == level.voteString ) {
+				trap_SendConsoleCommand( 2, va( "%s\n", level.voteString ) );
+			} else if ( strstr( level.voteString, "kick" ) == level.voteString ||
+			            strstr( level.voteString, "clientkick" ) == level.voteString ) {
+				trap_SendConsoleCommand( 2, va( "%s\n", level.voteString ) );
+			} else if ( strstr( level.voteString, "nextmap" ) == level.voteString ) {
+				LogExit( "Moving to next map..." );
+			} else {
+				trap_SendConsoleCommand( 2, va( "%s\n", level.voteString ) );
+			}
+		} else if ( level.voteNo >= passVotes ) {
 			trap_SendServerCommand( -1, "print \"Vote failed.\n\"" );
+			level.voteFailTime = level.time;
 		} else {
 			// still waiting for a majority
 			return;
 		}
 	}
+
 	level.voteTime = 0;
 	trap_SetConfigstring( CS_VOTE_TIME, "" );
-
 }
 
 /*
