@@ -1864,11 +1864,9 @@ Advances the non-player objects in the world
 ================
 */
 void G_RunFrame( int levelTime ) {
-#if 0
-	int			i;
-	gentity_t	*ent;
-	int			msec;
-int start, end;
+	int i;
+	gentity_t *ent;
+	int msec;
 
 	// if we are waiting for the level to restart, do nothing
 	if ( level.restarted ) {
@@ -1878,6 +1876,8 @@ int start, end;
 	level.framenum++;
 	level.previousTime = level.time;
 	level.time = levelTime;
+
+	// FIXME unused
 	msec = level.time - level.previousTime;
 
 	// get any cvar changes
@@ -1886,7 +1886,6 @@ int start, end;
 	//
 	// go through all allocated objects
 	//
-	start = trap_Milliseconds();
 	ent = &g_entities[0];
 	for (i=0 ; i<level.num_entities ; i++, ent++) {
 		if ( !ent->inuse ) {
@@ -1924,11 +1923,6 @@ int start, end;
 			continue;
 		}
 
-		if ( ent->s.eType == ET_MISSILE ) {
-			G_RunMissile( ent );
-			continue;
-		}
-
 		if ( ent->s.eType == ET_ITEM || ent->physicsObject ) {
 			G_RunItem( ent );
 			continue;
@@ -1946,9 +1940,32 @@ int start, end;
 
 		G_RunThink( ent );
 	}
-end = trap_Milliseconds();
 
-start = trap_Milliseconds();
+	// NOW run the missiles, with all players backward-reconciled
+	// to the positions they were in exactly 50ms ago, at the end
+	// of the last server frame
+	G_TimeShiftAllClients( level.previousTime, 0 );
+
+	ent = &g_entities[0];
+	for (i=0 ; i<level.num_entities ; i++, ent++) {
+		if ( !ent->inuse ) {
+			continue;
+		}
+
+		// temporary entities don't think
+		if ( ent->freeAfterEvent ) {
+			continue;
+		}
+
+		if ( ent->s.eType == ET_MISSILE ) {
+			G_RunMissile( ent );
+		}
+	}
+
+	G_UnTimeShiftAllClients( NULL );
+
+	arena_think_all();
+
 	// perform final fixups on the players
 	ent = &g_entities[0];
 	for (i=0 ; i < level.maxclients ; i++, ent++ ) {
@@ -1956,10 +1973,6 @@ start = trap_Milliseconds();
 			ClientEndFrame( ent );
 		}
 	}
-end = trap_Milliseconds();
-
-	// see if it is time to do a tournement restart
-	CheckTournament();
 
 	// see if it is time to end the level
 	CheckExitRules();
@@ -1972,5 +1985,9 @@ end = trap_Milliseconds();
 
 	// for tracking changes
 	CheckCvars();
-#endif
+
+	// record the time at the end of this frame - it should be about
+	// the time the next frame begins - when the server starts
+	// accepting commands from connected clients
+	level.frameStartTime = trap_Milliseconds();
 }
