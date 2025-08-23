@@ -111,6 +111,181 @@ void QDECL PrintMsg( gentity_t *ent, const char *fmt, ... ) {
 }
 
 /*
+=======
+G_BalanceTeams
+==============
+*/
+void G_BalanceTeams( int arenaNum ) {
+	float balance;
+	float deltaScore;
+	int i;
+	int redPlayers;
+	int bluePlayers;
+	int bestPlayer;
+	int blueTeam;
+	int redTeam;
+	gentity_t *ent;
+	unsigned int minutes;
+	team_t oldSessionTeam;
+	team_t newSessionTeam;
+	int oldTeam;
+	int newTeam;
+	int oldPlayers;
+	int newPlayers;
+	int bestTeam;
+	int thisMinutes;
+	int bestMinutes;
+	float thisScore;
+	float bestScore;
+	float thisDelta;
+	float bestDelta;
+	float teamScore[2];
+
+	teamScore[0] = 0.0f;
+	teamScore[1] = 0.0f;
+	balance = g_autoBalance.value;
+	bestPlayer = -1;
+	blueTeam = -1;
+	redTeam = -1;
+
+	if ( level.arenas[arenaNum].settings.type != AT_CLANARENA || level.arenas[arenaNum].settings.competitionmode != 0 ||
+	     g_autoBalance.value == 0.0f ) {
+		return;
+	}
+
+	for ( i = 0, ent = g_entities; i < level.maxclients; i++, ent++ ) {
+		if ( !ent->inuse ) {
+			continue;
+		}
+
+		if ( ent->client->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+
+		if ( ent->client->ps.persistant[PERS_ARENA] != arenaNum ) {
+			continue;
+		}
+
+		if ( !ent->client->ps.persistant[PERS_TEAM] ) {
+			continue;
+		}
+
+		minutes = ( level.time - ent->client->pers.enterTime ) / 60000;
+
+		if ( level.teams[ent->client->ps.persistant[PERS_TEAM]].sessionTeam == TEAM_BLUE ) {
+			if ( blueTeam < 0 ) {
+				blueTeam = ent->client->ps.persistant[PERS_TEAM];
+			}
+
+			/* FIXME making this part of a union / structure made it load blueScore onto the stack
+			   first before adding, the original code may have all of the variables in a structure? */
+			teamScore[0] += ent->client->pers.damage / ( minutes > 0 ? minutes : 1.0f );
+		}
+
+		if ( level.teams[ent->client->ps.persistant[PERS_TEAM]].sessionTeam == TEAM_RED ) {
+			if ( redTeam < 0 ) {
+				redTeam = ent->client->ps.persistant[PERS_TEAM];
+			}
+
+			teamScore[1] += ent->client->pers.damage/ ( minutes > 0 ? minutes : 1.0f );
+		}
+	}
+
+	if ( redTeam < 0 || blueTeam < 0 ) {
+		return;
+	}
+
+	redPlayers = count_players_in_team( redTeam );
+	bluePlayers = count_players_in_team( blueTeam );
+
+	deltaScore = teamScore[0] > teamScore[1] ? teamScore[0] - teamScore[1] : teamScore[1] - teamScore[0];
+
+	G_Printf( "Autobalance: (%f, %f) %f.\n", teamScore[0], teamScore[1], deltaScore );
+
+	if ( deltaScore > balance ) {
+		if ( teamScore[0] > teamScore[1] ) {
+			if ( level.teamScores[TEAM_BLUE] <= level.teamScores[TEAM_RED] ) {
+				return;
+			}
+
+			if ( bluePlayers < redPlayers ) {
+				return;
+			}
+
+			bestTeam = blueTeam;
+		} else {
+			if ( level.teamScores[TEAM_RED] <= level.teamScores[TEAM_BLUE] ) {
+				return;
+			}
+
+			if ( redPlayers < bluePlayers ) {
+				return;
+			}
+
+			bestTeam = redTeam;
+		}
+
+		for ( i = 0, ent = g_entities; i < level.maxclients; i++, ent++ ) {
+			if ( !ent->inuse ) {
+				continue;
+			}
+
+			if ( ent->client->pers.connected != CON_CONNECTED ) {
+				continue;
+			}
+
+			if ( ent->client->ps.persistant[PERS_ARENA] != arenaNum ) {
+				continue;
+			}
+
+			if ( ent->client->ps.persistant[PERS_TEAM] != bestTeam ) {
+				continue;
+			}
+
+			if ( bestPlayer < 0 ) {
+				bestPlayer = i;
+			}
+
+			/* FIXME this should use level.clients[bestPlayer] otherwise the best player will always
+			   be the first valid player on the best team (as ent->client == level.clients[i]) */
+			thisMinutes = ( level.time - ent->client->pers.enterTime ) / 60000;
+			bestMinutes = ( level.time - level.clients[i].pers.enterTime ) / 60000;
+
+			thisScore = ent->client->pers.damage / ( thisMinutes > 0 ? thisMinutes : 1.0f );
+			bestScore = level.clients[i].pers.damage / ( bestMinutes > 0 ? bestMinutes : 1.0f );
+
+			thisDelta = deltaScore > thisScore ? deltaScore - thisScore : thisScore - deltaScore;
+			bestDelta = deltaScore > bestScore ? deltaScore - bestScore : bestScore - deltaScore;
+
+			if ( thisDelta < bestDelta ) {
+				bestPlayer = i;
+			}
+		}
+
+		if ( bestPlayer >= 0 ) {
+			oldTeam = level.clients[bestPlayer].ps.persistant[PERS_TEAM];
+			oldSessionTeam = level.teams[oldTeam].sessionTeam;
+			oldPlayers = oldTeam == blueTeam ? bluePlayers : redPlayers;
+
+			newSessionTeam = oldSessionTeam == TEAM_BLUE ? TEAM_RED : TEAM_BLUE;
+			newTeam = oldTeam == blueTeam ? redTeam : blueTeam;
+			newPlayers = newTeam == blueTeam ? bluePlayers : redPlayers;
+
+			if ( ( oldPlayers - 1 ) > 0 ) {
+				level.clients[bestPlayer].ps.persistant[PERS_TEAM] = newTeam;
+
+				set_sessionteam_and_skin( g_entities + bestPlayer, newSessionTeam );
+
+				/* FIXME this should use newTeam not newSessionTeam */
+				show_string( va( "print \"Teams autobalanced. %s^7 moved to the %s^7 team.\n\"",
+				                 level.clients[bestPlayer].pers.netname, level.teams[newSessionTeam].name ),
+				             arenaNum );
+			}
+		}
+	}
+}
+
+/*
 ==============
 AddTeamScore
 
