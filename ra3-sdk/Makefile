@@ -54,6 +54,36 @@ QAGAME_SRC = $(SRCDIR)/sqlite/sqlite3.c \
              $(SRCDIR)/httpd/api.c \
              $(SRCDIR)/httpd/ip_acl.c \
              $(SRCDIR)/httpd/protocol.c \
+             $(SRCDIR)/lua/lapi.c \
+             $(SRCDIR)/lua/lauxlib.c \
+             $(SRCDIR)/lua/lbaselib.c \
+             $(SRCDIR)/lua/lcode.c \
+             $(SRCDIR)/lua/ldblib.c \
+             $(SRCDIR)/lua/ldebug.c \
+             $(SRCDIR)/lua/ldo.c \
+             $(SRCDIR)/lua/ldump.c \
+             $(SRCDIR)/lua/lfunc.c \
+             $(SRCDIR)/lua/lgc.c \
+             $(SRCDIR)/lua/linit.c \
+             $(SRCDIR)/lua/liolib.c \
+             $(SRCDIR)/lua/llex.c \
+             $(SRCDIR)/lua/lmathlib.c \
+             $(SRCDIR)/lua/lmem.c \
+             $(SRCDIR)/lua/loadlib.c \
+             $(SRCDIR)/lua/lobject.c \
+             $(SRCDIR)/lua/lopcodes.c \
+             $(SRCDIR)/lua/loslib.c \
+             $(SRCDIR)/lua/lparser.c \
+             $(SRCDIR)/lua/lstate.c \
+             $(SRCDIR)/lua/lstring.c \
+             $(SRCDIR)/lua/lstrlib.c \
+             $(SRCDIR)/lua/ltable.c \
+             $(SRCDIR)/lua/ltablib.c \
+             $(SRCDIR)/lua/ltm.c \
+             $(SRCDIR)/lua/lundump.c \
+             $(SRCDIR)/lua/lvm.c \
+             $(SRCDIR)/lua/lzio.c \
+             $(SRCDIR)/lua/print.c \
              $(SRCDIR)/game/q_math.c \
              $(SRCDIR)/game/q_shared.c \
              $(SRCDIR)/game/ai_chat.c \
