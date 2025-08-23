@@ -35,7 +35,7 @@ ECHO = @echo
 Q = @
 endif
 
-CFLAGS = -MMD -fPIC -Werror -Wall
+CFLAGS = -MMD -fPIC -Werror -Wall -DQAGAME
 LDFLAGS = -shared -pthread
 
 ifneq ($(ENABLE_LINKER_SCRIPT),0)

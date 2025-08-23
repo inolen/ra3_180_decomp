@@ -23,9 +23,16 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // bg_pmove.c -- both games player movement code
 // takes a playerstate and a usercmd as input and returns a modifed playerstate
 
+#ifdef QAGAME
+/* FIXME including g_local breaks the idea behind the bg_* interface, but
+   perhaps the ra3 client maintains a slim copy of the level struct */
+#include "g_local.h"
+#include "bg_local.h"
+#else
 #include "q_shared.h"
 #include "bg_public.h"
 #include "bg_local.h"
+#endif
 
 pmove_t		*pm;
 pml_t		pml;
@@ -47,7 +54,6 @@ float	pm_flightfriction = 3.0f;
 float	pm_spectatorfriction = 5.0f;
 
 int		c_pmove = 0;
-
 
 /*
 ===============
@@ -1520,15 +1526,10 @@ Generates weapon events and modifes the weapon counter
 ==============
 */
 static void PM_Weapon( void ) {
-	int		addTime;
+	int addTime;
 
 	// don't allow attack until all buttons are up
 	if ( pm->ps->pm_flags & PMF_RESPAWNED ) {
-		return;
-	}
-
-	// ignore if spectator
-	if ( pm->ps->persistant[PERS_TEAM] == TEAM_SPECTATOR ) {
 		return;
 	}
 
@@ -1540,9 +1541,8 @@ static void PM_Weapon( void ) {
 
 	// check for item using
 	if ( pm->cmd.buttons & BUTTON_USE_HOLDABLE ) {
-		if ( ! ( pm->ps->pm_flags & PMF_USE_ITEM_HELD ) ) {
-			if ( bg_itemlist[pm->ps->stats[STAT_HOLDABLE_ITEM]].giTag == HI_MEDKIT
-				&& pm->ps->stats[STAT_HEALTH] >= (pm->ps->stats[STAT_MAX_HEALTH] + 25) ) {
+		if ( !( pm->ps->pm_flags & PMF_USE_ITEM_HELD ) ) {
+			if ( bg_itemlist[pm->ps->stats[STAT_HOLDABLE_ITEM]].giTag == HI_MEDKIT && pm->ps->stats[STAT_HEALTH] >= ( pm->ps->stats[STAT_MAX_HEALTH] + 25 ) ) {
 				// don't use medkit if at max health
 			} else {
 				pm->ps->pm_flags |= PMF_USE_ITEM_HELD;
@@ -1554,7 +1554,6 @@ static void PM_Weapon( void ) {
 	} else {
 		pm->ps->pm_flags &= ~PMF_USE_ITEM_HELD;
 	}
-
 
 	// make weapon function
 	if ( pm->ps->weaponTime > 0 ) {
@@ -1590,8 +1589,13 @@ static void PM_Weapon( void ) {
 		return;
 	}
 
+	if ( pm->ps->pm_flags & PMF_UNKNOWN ) {
+		pm->ps->weaponTime = 0;
+		return;
+	}
+
 	// check for fire
-	if ( ! (pm->cmd.buttons & BUTTON_ATTACK) ) {
+	if ( !( pm->cmd.buttons & BUTTON_ATTACK ) ) {
 		pm->ps->weaponTime = 0;
 		pm->ps->weaponstate = WEAPON_READY;
 		return;
@@ -1613,52 +1617,56 @@ static void PM_Weapon( void ) {
 	pm->ps->weaponstate = WEAPON_FIRING;
 
 	// check for out of ammo
-	if ( ! pm->ps->ammo[ pm->ps->weapon ] ) {
+	if ( !pm->ps->ammo[pm->ps->weapon] ) {
 		PM_AddEvent( EV_NOAMMO );
 		pm->ps->weaponTime += 500;
 		return;
 	}
 
 	// take an ammo away if not infinite
-	if ( pm->ps->ammo[ pm->ps->weapon ] != -1 ) {
-		pm->ps->ammo[ pm->ps->weapon ]--;
+	if ( pm->ps->ammo[pm->ps->weapon] != -1 ) {
+		pm->ps->ammo[pm->ps->weapon]--;
 	}
 
 	// fire weapon
 	PM_AddEvent( EV_FIRE_WEAPON );
 
-	switch( pm->ps->weapon ) {
-	default:
-	case WP_GAUNTLET:
-		addTime = 400;
-		break;
-	case WP_LIGHTNING:
-		addTime = 50;
-		break;
-	case WP_SHOTGUN:
-		addTime = 1000;
-		break;
-	case WP_MACHINEGUN:
-		addTime = 100;
-		break;
-	case WP_GRENADE_LAUNCHER:
-		addTime = 800;
-		break;
-	case WP_ROCKET_LAUNCHER:
-		addTime = 800;
-		break;
-	case WP_PLASMAGUN:
-		addTime = 100;
-		break;
-	case WP_RAILGUN:
-		addTime = 1500;
-		break;
-	case WP_BFG:
-		addTime = 200;
-		break;
-	case WP_GRAPPLING_HOOK:
-		addTime = 400;
-		break;
+	if ( level.arenas[pm->ps->persistant[PERS_ARENA]].settings.excessive ) {
+		addTime = weaponData[pm->ps->weapon].excessiveAddTime;
+	} else {
+		switch ( pm->ps->weapon ) {
+		default:
+		case WP_GAUNTLET:
+			addTime = 400;
+			break;
+		case WP_LIGHTNING:
+			addTime = 50;
+			break;
+		case WP_SHOTGUN:
+			addTime = 1000;
+			break;
+		case WP_MACHINEGUN:
+			addTime = 100;
+			break;
+		case WP_GRENADE_LAUNCHER:
+			addTime = 800;
+			break;
+		case WP_ROCKET_LAUNCHER:
+			addTime = 800;
+			break;
+		case WP_PLASMAGUN:
+			addTime = 100;
+			break;
+		case WP_RAILGUN:
+			addTime = 1500;
+			break;
+		case WP_BFG:
+			addTime = 200;
+			break;
+		case WP_GRAPPLING_HOOK:
+			addTime = 400;
+			break;
+		}
 	}
 
 	if ( pm->ps->powerups[PW_HASTE] ) {
@@ -1729,7 +1737,8 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd ) {
 	short		temp;
 	int		i;
 
-	if ( ps->pm_type == PM_INTERMISSION || ps->pm_type == PM_SPINTERMISSION) {
+	if ( ps->pm_type == PM_INTERMISSION || ps->pm_type == PM_SPINTERMISSION ||
+	     ps->pm_type == PM_FREEZE ) {
 		return;		// no view changes at all
 	}
 
@@ -1938,7 +1947,9 @@ void PmoveSingle (pmove_t *pmove) {
 	PM_WaterEvents();
 
 	// snap some parts of playerstate to save network bandwidth
+	VectorScale( pm->ps->velocity, 64.0f, pm->ps->velocity );
 	trap_SnapVector( pm->ps->velocity );
+	VectorScale( pm->ps->velocity, 0.015625f, pm->ps->velocity );
 }
 
 
