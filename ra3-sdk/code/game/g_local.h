@@ -1025,6 +1025,21 @@ int G_ReleaseMutex(pthread_mutex_t *m);
 #endif
 
 //
+// g_stats.c
+//
+void G_WriteSession( gclient_t *client );
+void G_UpdateRanks( gentity_t *ent, int stat );
+void G_SetStat( gentity_t *ent, int stat, int value );
+void send_end_of_round_stats( int arenaNum );
+void G_SendEorSingle( gentity_t *ent );
+void G_SendStatsupdate( gentity_t *ent, int unknown );
+
+void Cmd_TopShots_f( gentity_t *ent );
+void Cmd_AccShots_f( gentity_t *ent );
+void Cmd_StatsAll_f( gentity_t *ent, gentity_t *target );
+void Cmd_Stats_f( gentity_t *ent, int unknown );
+
+//
 // g_unlagged.c
 //
 void G_ResetHistory( gentity_t *ent );
