@@ -696,64 +696,136 @@ static void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color, cons
 	                            ent - g_entities, name, '^', color, message ) );
 }
 
-#define EC		"\x19"
-
-void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) {
-	int			j;
+void G_Say( gentity_t *ent, gentity_t *target, int mode, char *chatText ) {
+	int			i;
 	gentity_t	*other;
 	int			color;
 	char		name[64];
 	// don't let text be too long for malicious reasons
 	char		text[MAX_SAY_TEXT];
 	char		location[64];
+	char *p;
+	int floodLines;
+	int floodSeconds;
+	int floodLimit;
+	int timeSinceFloodReset;
 
 	if ( g_gametype.integer < GT_TEAM && mode == SAY_TEAM ) {
 		mode = SAY_WORLD;
 	}
 
+	if ( ent->client->ps.persistant[PERS_ARENA] == 0 && mode != SAY_TELL ) {
+		mode = SAY_WORLD;
+	}
+
+	// check flood protection
+	sscanf( g_chatFlood.string, "%d:%d:%d", &floodLines, &floodSeconds, &floodLimit );
+
+	if ( floodLines && floodSeconds &&
+	     ( level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.competitionmode == 0 || mode != SAY_TEAM ) ) {
+		timeSinceFloodReset = level.time - ent->client->pers.floodResetTime;
+
+		if ( timeSinceFloodReset <= floodSeconds * 1000 && ent->client->pers.lineCount >= floodLines ) {
+			trap_SendServerCommand(
+				ent - g_entities,
+				va( "print \"Flood protection active, you can\'t say more than %d lines in %d seconds. \n\"",
+			        floodLines, floodSeconds ) );
+
+			if ( floodLimit > 0 ) {
+				if ( ent->client->pers.floodReset ) {
+					ent->client->pers.floodCount++;
+					ent->client->pers.floodReset = 0;
+				}
+
+				if ( ent->client->pers.floodCount >= floodLimit ) {
+					trap_SendServerCommand( ent - g_entities, "print \"You were dropped due to flood protection\n\"" );
+					trap_DropClient( ent - g_entities,
+					                 va( "dropped. Flood protection trigger limit reached (%d).", floodLimit ) );
+				}
+			}
+
+			return;
+		}
+
+		if ( level.time >= ( ent->client->pers.floodResetTime + floodSeconds * 1000 ) ) {
+			ent->client->pers.lineCount = 0;
+			ent->client->pers.floodResetTime = level.time;
+			ent->client->pers.floodReset = 1;
+		}
+
+		ent->client->pers.lineCount++;
+	}
+
+	/* FIXME should do this after copying to text, so chatText can remain a const pointer */
+	// trim trailing unescaped color
+	p = chatText + strlen(chatText) - 1;
+	while (*p == '^') {
+		p--;
+	}
+	*++p = 0;
+
 	switch ( mode ) {
 	default:
 	case SAY_WORLD:
-		G_LogPrintf( "say: %s: %s\n", ent->client->pers.netname, chatText );
-		Com_sprintf (name, sizeof(name), "%s%c%c"EC": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
+		G_LogPrintf( "say_world: %d %d: %s: %s\n", ent->client->ps.clientNum, ent->client->ps.persistant[PERS_ARENA],
+		             ent->client->pers.netname, chatText );
+		Com_sprintf( name, sizeof( name ), "%c%c[world]%c%c %s%c%c: ", Q_COLOR_ESCAPE, COLOR_YELLOW, Q_COLOR_ESCAPE,
+		             COLOR_WHITE, ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
 		color = COLOR_GREEN;
 		break;
+
+	case SAY_ARENA:
+		G_LogPrintf( "say: %d %d: %s: %s\n", ent->client->ps.clientNum, ent->client->ps.persistant[PERS_ARENA],
+		             ent->client->pers.netname, chatText );
+		Com_sprintf( name, sizeof( name ), "%s%c%c: ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
+		color = COLOR_GREEN;
+		break;
+
 	case SAY_TEAM:
-		G_LogPrintf( "sayteam: %s: %s\n", ent->client->pers.netname, chatText );
-		if (Team_GetLocationMsg(ent, location, sizeof(location)))
-			Com_sprintf (name, sizeof(name), EC"(%s%c%c"EC") (%s)"EC": ", 
-				ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE, location);
-		else
-			Com_sprintf (name, sizeof(name), EC"(%s%c%c"EC")"EC": ", 
-				ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
+		G_LogPrintf( "sayteam: %d %d: %s: %s\n", ent->client->ps.clientNum, ent->client->ps.persistant[PERS_ARENA],
+		             ent->client->pers.netname, chatText );
+		if ( Team_GetLocationMsg( ent, location, sizeof( location ) ) ) {
+			Com_sprintf( name, sizeof( name ), "(%s%c%c) (%s): ", ent->client->pers.netname, Q_COLOR_ESCAPE,
+			             COLOR_WHITE, location );
+		} else {
+			Com_sprintf( name, sizeof( name ), "(%s%c%c): ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
+		}
 		color = COLOR_CYAN;
 		break;
+
+	case SAY_COACH:
+		Com_sprintf( name, sizeof( name ), "<%s%c%c>: ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
+		color = COLOR_CYAN;
+		break;
+
 	case SAY_TELL:
-		if (target && g_gametype.integer >= GT_TEAM &&
-			target->client->sess.sessionTeam == ent->client->sess.sessionTeam &&
-			Team_GetLocationMsg(ent, location, sizeof(location)))
-			Com_sprintf (name, sizeof(name), EC"[%s%c%c"EC"] (%s)"EC": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE, location );
-		else
-			Com_sprintf (name, sizeof(name), EC"[%s%c%c"EC"]"EC": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
+		if ( target && g_gametype.integer >= GT_TEAM &&
+		     target->client->sess.sessionTeam == ent->client->sess.sessionTeam &&
+		     Team_GetLocationMsg( ent, location, sizeof( location ) ) ) {
+			Com_sprintf( name, sizeof( name ), "[%s%c%c] (%s): ", ent->client->pers.netname, Q_COLOR_ESCAPE,
+			             COLOR_WHITE, location );
+		} else {
+			Com_sprintf( name, sizeof( name ), "[%s%c%c]: ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
+		}
 		color = COLOR_MAGENTA;
 		break;
 	}
 
-	Q_strncpyz( text, chatText, sizeof(text) );
+	Q_strncpyz( text, chatText, sizeof( text ) );
 
 	if ( target ) {
 		G_SayTo( ent, target, mode, color, name, text );
 		return;
 	}
 
-	// echo the text to the console
-	if ( g_dedicated.integer ) {
-		G_Printf( "%s%s\n", name, text);
-	}
-
 	// send it to all the apropriate clients
-	for (j = 0; j < level.maxclients; j++) {
-		other = &g_entities[j];
+	for ( i = 0; i < level.maxclients; i++ ) {
+		other = &g_entities[i];
+
+		if ( ent->client->pers.ignore[i] == 1 ) {
+			continue;
+		}
+
 		G_SayTo( ent, other, mode, color, name, text );
 	}
 }
