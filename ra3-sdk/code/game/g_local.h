@@ -1111,7 +1111,9 @@ extern	vmCvar_t	g_blood;
 extern	vmCvar_t	g_allowVote;
 extern	vmCvar_t	g_teamAutoJoin;
 extern	vmCvar_t	g_teamForceBalance;
+#ifdef Q3_VM
 extern	vmCvar_t	g_banIPs;
+#endif
 extern	vmCvar_t	g_filterBan;
 extern	vmCvar_t	g_smoothClients;
 extern	vmCvar_t	pmove_fixed;

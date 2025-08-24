@@ -130,6 +130,7 @@ static qboolean StringToFilter (char *s, unsigned *mask, unsigned *compare)
 UpdateIPBans
 =================
 */
+#ifdef Q3_VM
 static void UpdateIPBans (void)
 {
 	byte	b[4];
@@ -168,6 +169,7 @@ static void UpdateIPBans (void)
 
 	trap_Cvar_Set( "g_banIPs", iplist_final );
 }
+#endif
 
 /*
 =================
@@ -176,6 +178,7 @@ G_FilterPacket
 */
 char *G_FilterPacket (char *from)
 {
+#ifdef Q3_VM
 	int		i;
 	unsigned	in;
 	byte m[4];
@@ -203,6 +206,7 @@ char *G_FilterPacket (char *from)
 			}
 		}
 	}
+#endif
 
 	return g_filterBan.integer ? "" : "You are banned from this server";
 }
@@ -214,6 +218,7 @@ AddIP
 */
 static void AddIP( char *str )
 {
+#ifdef Q3_VM
 	int		i;
 
 	for (i = 0 ; i < numIPFilters ; i++)
@@ -233,6 +238,9 @@ static void AddIP( char *str )
 		ipFilters[i].compare = 0xffffffffu;
 
 	UpdateIPBans();
+#else
+/* FIXRA3 */
+#endif
 }
 
 /*
@@ -240,6 +248,7 @@ static void AddIP( char *str )
 G_ProcessIPBans
 =================
 */
+#ifdef Q3_VM
 void G_ProcessIPBans(void) 
 {
 	char *s, *t;
@@ -258,7 +267,7 @@ void G_ProcessIPBans(void)
 		t = s;
 	}
 }
-
+#endif
 
 /*
 =================
@@ -306,8 +315,9 @@ void Svcmd_RemoveIP_f (void)
 			ipFilters[i].compare == f.compare) {
 			ipFilters[i].compare = 0xffffffffu;
 			G_Printf ("Removed.\n");
-
+#ifdef Q3_VM
 			UpdateIPBans();
+#endif
 			return;
 		}
 	}
