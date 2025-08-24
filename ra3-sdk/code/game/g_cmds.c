@@ -1131,101 +1131,312 @@ Cmd_CallVote_f
 ==================
 */
 void Cmd_CallVote_f( gentity_t *ent ) {
-	int		i;
-	char	arg1[MAX_STRING_TOKENS];
-	char	arg2[MAX_STRING_TOKENS];
+	char command[21];
+	char arg1[MAX_STRING_TOKENS];
+	char arg2[MAX_STRING_TOKENS];
+	char arg3[MAX_STRING_TOKENS];
+	int i;
+	int len3;
+	int len2;
+	int found;
+	char *err;
+	int rows;
+	int cols;
+	char **res;
+	int votePercent;
+	char *q;
+
+	found = 0;
+	err = NULL;
+	rows = -1;
+	cols = -1;
+	q = NULL;
 
 	if ( !g_allowVote.integer ) {
-		trap_SendServerCommand( ent-g_entities, "print \"Voting not allowed here.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Voting not allowed here.\n\"" );
 		return;
 	}
 
 	if ( level.voteTime ) {
-		trap_SendServerCommand( ent-g_entities, "print \"A vote is already in progress.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"A vote is already in progress.\n\"" );
 		return;
 	}
+
 	if ( ent->client->pers.voteCount >= MAX_VOTE_COUNT ) {
-		trap_SendServerCommand( ent-g_entities, "print \"You have called the maximum number of votes.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"You have called the maximum number of votes.\n\"" );
 		return;
 	}
-	if ( ent->client->sess.sessionTeam == TEAM_SPECTATOR ) {
-		trap_SendServerCommand( ent-g_entities, "print \"Not allowed to call a vote as spectator.\n\"" );
+
+	if ( level.time < ( level.voteFailTime + g_voteInterval.integer * 1000 ) ) {
+		trap_SendServerCommand( ent - g_entities,
+		                        va( "print \"Voting is disabled for another %d seconds\n\"",
+		                            ( ( level.voteFailTime + g_voteInterval.integer * 1000 ) - level.time ) / 1000 ) );
 		return;
+	}
+
+	if ( !ent->client->pers.votesRemaining ) {
+		trap_SendServerCommand( ent - g_entities,
+		                        "print \"" S_COLOR_YELLOW "You have too many failed votes to propose again\n\"" );
+		return;
+	}
+
+	// query available commands
+	q = sqlite3_mprintf( "SELECT Votestring,Description FROM %s", tblNames[TBL_VOTES] );
+	if ( sqlite3_get_table( level.db, q, &res, &rows, &cols, &err ) ) {
+		G_LogPrintf( "<DB> Query error: %s\n", err );
+	}
+	sqlite3_free( q );
+
+	trap_Argv( 1, arg1, sizeof( arg1 ) );
+	trap_Argv( 2, arg2, sizeof( arg2 ) );
+	trap_Argv( 3, arg3, sizeof( arg3 ) );
+
+	// initialize tables
+	if ( !rows ) {
+		G_LogPrintf( "<DB> %s table empty, inserting defaults.\n", tblNames[TBL_VOTES] );
+
+		q = sqlite3_mprintf( "INSERT INTO %s VALUES(\"map_restart\", \"Restart the current map.\", \"\", -1)",
+		                     tblNames[TBL_VOTES] );
+		if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+		}
+		sqlite3_free( q );
+
+		q = sqlite3_mprintf( "INSERT INTO %s VALUES(\"map\", \"Change to another map.\", \"\", -1)",
+		                     tblNames[TBL_VOTES] );
+		if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+		}
+		sqlite3_free( q );
+
+		q = sqlite3_mprintf(
+			"INSERT INTO %s VALUES(\"nextmap\", \"Change to the next map in the rotation.\", \"\", -1)",
+			tblNames[TBL_VOTES] );
+		if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+		}
+		sqlite3_free( q );
+
+		q = sqlite3_mprintf( "INSERT INTO %s VALUES(\"kick\", \"Kick a player from the server.\", \"\", -1)",
+		                     tblNames[TBL_VOTES] );
+		if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+		}
+		sqlite3_free( q );
+
+		q = sqlite3_mprintf(
+			"INSERT INTO %s VALUES(\"clientkick\", \"Kick a player from the server by client-id.\", \"\", -1)",
+			tblNames[TBL_VOTES] );
+		if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+		}
+		sqlite3_free( q );
+
+		// try again
+		sqlite3_free_table( res );
+
+		q = sqlite3_mprintf( "SELECT Votestring,Description FROM %s", tblNames[TBL_VOTES] );
+		if ( sqlite3_get_table( level.db, q, &res, &rows, &cols, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+		}
+		sqlite3_free( q );
+
+		G_LogPrintf( "<DB> Defaults created.\n" );
 	}
 
 	// make sure it is a valid command to vote on
-	trap_Argv( 1, arg1, sizeof( arg1 ) );
-	trap_Argv( 2, arg2, sizeof( arg2 ) );
-
-	if( strchr( arg1, ';' ) || strchr( arg2, ';' ) ) {
-		trap_SendServerCommand( ent-g_entities, "print \"Invalid vote string.\n\"" );
-		return;
-	}
-
-	if ( !Q_stricmp( arg1, "map_restart" ) ) {
-	} else if ( !Q_stricmp( arg1, "nextmap" ) ) {
-	} else if ( !Q_stricmp( arg1, "map" ) ) {
-	} else if ( !Q_stricmp( arg1, "g_gametype" ) ) {
-	} else if ( !Q_stricmp( arg1, "kick" ) ) {
-	} else if ( !Q_stricmp( arg1, "clientkick" ) ) {
-	} else if ( !Q_stricmp( arg1, "g_doWarmup" ) ) {
-	} else if ( !Q_stricmp( arg1, "timelimit" ) ) {
-	} else if ( !Q_stricmp( arg1, "fraglimit" ) ) {
-	} else {
-		trap_SendServerCommand( ent-g_entities, "print \"Invalid vote string.\n\"" );
-		trap_SendServerCommand( ent-g_entities, "print \"Vote commands are: map_restart, nextmap, map <mapname>, g_gametype <n>, kick <player>, clientkick <clientnum>, g_doWarmup, timelimit <time>, fraglimit <frags>.\n\"" );
-		return;
-	}
-
-	// if there is still a vote to be executed
-	if ( level.voteExecuteTime ) {
-		level.voteExecuteTime = 0;
-		trap_SendConsoleCommand( EXEC_APPEND, va("%s\n", level.voteString ) );
-	}
-
-	if ( !Q_stricmp( arg1, "map" ) ) {
-		// special case for map changes, we want to reset the nextmap setting
-		// this allows a player to change maps, but not upset the map rotation
-		char	s[MAX_STRING_CHARS];
-
-		trap_Cvar_VariableStringBuffer( "nextmap", s, sizeof(s) );
-		if (*s) {
-			Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s; set nextmap \"%s\"", arg1, arg2, s );
-		} else {
-			Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s", arg1, arg2 );
+	for ( i = 0; i < rows; i++ ) {
+		if ( !strncasecmp( arg1, res[( i + 1 ) * cols], 20 ) ) {
+			int len = strlen( res[( i + 1 ) * cols] );
+			strncpy( arg1, res[( i + 1 ) * cols], 20 );
+			arg1[len] = '\0';
+			found = 1;
+			break;
 		}
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
-	} else if ( !Q_stricmp( arg1, "nextmap" ) ) {
-		char	s[MAX_STRING_CHARS];
+	}
 
-		trap_Cvar_VariableStringBuffer( "nextmap", s, sizeof(s) );
-		if (!*s) {
-			trap_SendServerCommand( ent-g_entities, "print \"nextmap not set.\n\"" );
+	if ( !found ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid vote string.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Vote commands are:\n\"" );
+		for ( i = 0; i < rows; i++ ) {
+			trap_SendServerCommand( ent - g_entities, va( "print \"%20.20s - %s\n\"", res[( i + 1 ) * cols],
+			                                              res[( i + 1 ) * cols + 1] ) );
+		}
+		sqlite3_free_table( res );
+		return;
+	}
+
+	sqlite3_free_table( res );
+
+	if ( Q_strrchr( arg1, ';' ) || Q_strrchr( arg2, ';' ) ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid vote string.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Cannot include a semicolon in a vote.\n\"" );
+		return;
+	}
+
+	len3 = strlen( arg3 );
+	len2 = strlen( arg2 );
+
+	// query lua command / percentage parameters for the vote
+	q = sqlite3_mprintf( "SELECT Command, Percentage FROM %s WHERE Votestring='%s'", tblNames[TBL_VOTES], arg1 );
+	if ( sqlite3_get_table( level.db, q, &res, &rows, &cols, &err ) ) {
+		G_LogPrintf( "<DB> Query error: %s\n", err );
+	}
+	sqlite3_free( q );
+
+	strncpy( command, res[cols], sizeof( command ) - 1 );
+	votePercent = atoi( res[cols + 1] );
+
+	if (votePercent > 0) {
+		level.votePassPercent = votePercent;
+	} else {
+		level.votePassPercent = -1;
+	}
+
+	sqlite3_free_table( res );
+
+	// handle command
+	if ( !Q_stricmp( arg1, "map" ) ) {
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s", arg1, arg2 );
+
+		if ( len3 > 0 ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Map change: %s " S_COLOR_WHITE "(%s" S_COLOR_WHITE ")", arg2, arg3 );
+		} else {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Map change: %s " S_COLOR_WHITE "(by %s" S_COLOR_WHITE ")", arg2, ent->client->pers.netname );
+		}
+	} else if ( !Q_stricmp( arg1, "clientkick" ) ) {
+		/* FIXME it feels more likely that arg2 was compared to an unsigned
+		   constant, but I can't get the generated code to match that way */
+		if ( !*(unsigned char *)arg2 ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Kick by number:\n\"" );
+
+			for ( i = 0; i < level.maxclients; i++ ) {
+				if ( g_entities[i].inuse && g_entities[i].client &&
+				     g_entities[i].client->pers.connected == CON_CONNECTED ) {
+					trap_SendServerCommand( ent - g_entities,
+					                        va( "print \"  %d: %s\n\"", i, g_entities[i].client->pers.netname ) );
+				}
+			}
+
 			return;
 		}
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "vstr nextmap");
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
-	} else {
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s \"%s\"", arg1, arg2 );
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
+
+		i = atoi( arg2 );
+
+		if ( i < 0 || i >= MAX_CLIENTS ) {
+			return;
+		}
+
+		if ( !g_entities[i].inuse) {
+			return;
+		}
+
+		if ( !g_entities[i].client ) {
+			return;
+		}
+
+		if ( g_entities[i].client->pers.connected != CON_CONNECTED ) {
+			return;
+		}
+
+		if ( len3 > 0 ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Kick: %s " S_COLOR_WHITE "(%s" S_COLOR_WHITE ")", g_entities[i].client->pers.netname, arg3 );
+		} else {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Kick: %s " S_COLOR_WHITE "(by %s" S_COLOR_WHITE ")", g_entities[i].client->pers.netname,
+			             ent->client->pers.netname );
+		}
+
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s", arg1, arg2 );
+	} else if ( !Q_stricmp( arg1, "kick" ) ) {
+		if ( len3 > 0 ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Kick: %s " S_COLOR_WHITE "(%s" S_COLOR_WHITE ")", arg2, arg3 );
+		} else {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Kick: %s " S_COLOR_WHITE "(by %s" S_COLOR_WHITE ")", arg2, ent->client->pers.netname );
+		}
+
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s", arg1, arg2 );
+	} else if ( !Q_stricmp( arg1, "map_restart" ) ) {
+		if ( len2 > 0 ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Restart map (%s" S_COLOR_WHITE ")", arg2 );
+		} else {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Restart map (by %s" S_COLOR_WHITE ")", ent->client->pers.netname );
+		}
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s", arg1 );
+	} else if ( !Q_stricmp( arg1, "nextmap" ) ) {
+		if ( len2 > 0 ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "Next map (%s" S_COLOR_WHITE ")",
+			             arg2 );
+		} else {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+			             "Next map (by %s" S_COLOR_WHITE ")", ent->client->pers.netname );
+		}
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s", arg1 );
+	} else if ( rows > 0 ) {
+		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s %s %s", arg1, arg2, arg3 );
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s %s", command, arg2, arg3 );
 	}
 
-	trap_SendServerCommand( -1, va("print \"%s called a vote.\n\"", ent->client->pers.netname ) );
+	// run custom lua command
+	if ( level.lua && strstr( command, ".lua" ) ) {
+		if ( !G_LoadLua( va( "scripts/%s", command ) ) ) {
+			if ( lua_pcall( level.lua, 0, -1, 0 ) ) {
+				G_Error( "<LUA> %s.\n", lua_tolstring( level.lua, -1, NULL ) );
+			}
 
-	// start the voting, the caller autoamtically votes yes
+			lua_getfield( level.lua, -10002, arg1 );
+			lua_pushstring( level.lua, arg2 );
+			lua_pushstring( level.lua, arg3 );
+
+			if ( !lua_pcall( level.lua, 2, 2, 0 ) ) {
+				double ret = lua_tonumber( level.lua, -2 );
+				const char *res = lua_tolstring( level.lua, -1, NULL );
+
+				if ( res[0] ) {
+					if ( ret > 0 ) {
+						memcpy( level.voteString, res, strlen( res ) );
+					} else {
+						trap_SendServerCommand( ent - g_entities, va( "print \"%s\"", res ) );
+						lua_settop( level.lua, -3 );
+						return;
+					}
+				}
+
+				lua_settop( level.lua, -3 );
+			} else {
+				G_LogPrintf( "<LUA> %s.\n", lua_tolstring( level.lua, -1, NULL ) );
+			}
+		} else {
+			G_LogPrintf( "<LUA> Could not load %s/%s/scripts/%s: %s\n", fs_homepath.string, fs_game.string, command,
+			             lua_tolstring( level.lua, -1, NULL ) );
+		}
+	}
+
+	// start the vote
+	ent->client->pers.votesRemaining--;
+
+	trap_SendServerCommand( -1, va( "print \"%s called a vote.\n\"", ent->client->pers.netname ) );
+
 	level.voteTime = level.time;
 	level.voteYes = 1;
 	level.voteNo = 0;
 
-	for ( i = 0 ; i < level.maxclients ; i++ ) {
+	for ( i = 0; i < level.maxclients; i++ ) {
 		level.clients[i].ps.eFlags &= ~EF_VOTED;
 	}
 	ent->client->ps.eFlags |= EF_VOTED;
 
-	trap_SetConfigstring( CS_VOTE_TIME, va("%i", level.voteTime ) );
-	trap_SetConfigstring( CS_VOTE_STRING, level.voteDisplayString );	
-	trap_SetConfigstring( CS_VOTE_YES, va("%i", level.voteYes ) );
-	trap_SetConfigstring( CS_VOTE_NO, va("%i", level.voteNo ) );	
+	trap_SetConfigstring( CS_VOTE_TIME, va( "%i", level.voteTime ) );
+	trap_SetConfigstring( CS_VOTE_STRING, level.voteDisplayString );
+	trap_SetConfigstring( CS_VOTE_YES, va( "%i", level.voteYes ) );
+	trap_SetConfigstring( CS_VOTE_NO, va( "%i", level.voteNo ) );
 }
 
 /*
