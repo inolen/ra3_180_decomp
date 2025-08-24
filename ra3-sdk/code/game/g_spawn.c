@@ -529,15 +529,23 @@ Every map should have exactly one worldspawn.
 "message"	Text to print during connection process
 */
 void SP_worldspawn( void ) {
-	char	*s;
+	char *s;
+	char version[64];
+
+	G_SpawnInt( "arena", "0", &level.lastArena );
 
 	G_SpawnString( "classname", "", &s );
+
 	if ( Q_stricmp( s, "worldspawn" ) ) {
 		G_Error( "SP_worldspawn: The first entity isn't 'worldspawn'" );
 	}
 
 	// make some data visible to connecting client
 	trap_SetConfigstring( CS_GAME_VERSION, GAME_VERSION );
+
+	sprintf( version, "%d.%d %d", 1, 8, 0 );
+	trap_SetConfigstring( 0x300, version );
+	trap_SetConfigstring( 0x301, g_compmodeBlackout.string );
 
 	trap_SetConfigstring( CS_LEVEL_START_TIME, va("%i", level.startTime ) );
 
@@ -552,24 +560,14 @@ void SP_worldspawn( void ) {
 	G_SpawnString( "gravity", "800", &s );
 	trap_Cvar_Set( "g_gravity", s );
 
-	G_SpawnString( "enableDust", "0", &s );
-	trap_Cvar_Set( "g_enableDust", s );
-
-	G_SpawnString( "enableBreath", "0", &s );
-	trap_Cvar_Set( "g_enableBreath", s );
-
 	g_entities[ENTITYNUM_WORLD].s.number = ENTITYNUM_WORLD;
 	g_entities[ENTITYNUM_WORLD].classname = "worldspawn";
 
-	// see if we want a warmup time
 	trap_SetConfigstring( CS_WARMUP, "" );
+
 	if ( g_restarted.integer ) {
 		trap_Cvar_Set( "g_restarted", "0" );
 		level.warmupTime = 0;
-	} else if ( g_doWarmup.integer ) { // Turn it on
-		level.warmupTime = -1;
-		trap_SetConfigstring( CS_WARMUP, va("%i", level.warmupTime) );
-		G_LogPrintf( "Warmup:\n" );
 	}
 
 }
