@@ -1047,6 +1047,7 @@ extern	vmCvar_t	fs_game;
 extern	vmCvar_t	fs_basepath;
 extern	vmCvar_t	g_votePercent;
 extern	vmCvar_t	g_truePing;
+extern	vmCvar_t	sv_fps;
 
 void	trap_Printf( const char *fmt );
 void	trap_Error( const char *fmt );
