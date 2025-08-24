@@ -609,45 +609,68 @@ LIGHTNING GUN
 */
 
 void Weapon_LightningFire( gentity_t *ent ) {
-	trace_t		tr;
-	vec3_t		end;
-	gentity_t	*traceEnt, *tent;
-	int			damage, i, passent;
+	trace_t tr;
+	vec3_t end;
+	gentity_t *traceEnt;  // 08
+	gentity_t *tent;      // 0C
+	int damage;           // 10
+	int excessive;        // 14
 
-	damage = 8 * s_quadFactor;
+	excessive = ent->client && level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.excessive;
 
-	passent = ent->s.number;
-	for (i = 0; i < 10; i++) {
-		VectorMA( muzzle, LIGHTNING_RANGE, forward, end );
+	if (excessive) {
+		damage = s_quadFactor * 70.0f * g_lightningDamage.value;
+	} else {
+		damage = s_quadFactor * 8.0f * g_lightningDamage.value;
+	}
 
-		trap_Trace( &tr, muzzle, NULL, NULL, end, passent, MASK_SHOT );
+	VectorMA( muzzle, LIGHTNING_RANGE, forward, end );
 
-		if ( tr.entityNum == ENTITYNUM_NONE ) {
-			return;
+	G_DoTimeShiftFor( ent );
+	trap_Trace( &tr, muzzle, NULL, NULL, end, ent->s.number, MASK_SHOT );
+	G_UndoTimeShiftFor( ent );
+
+	G_SetStat( ent, TS_LGSHOT, 1 );
+
+	if ( tr.entityNum == ENTITYNUM_NONE ) {
+		return;
+	}
+
+	traceEnt = &g_entities[tr.entityNum];
+
+	if ( excessive || (traceEnt->takedamage && traceEnt->client) ) {
+		tent = G_TempEntity( tr.endpos, EV_MISSILE_HIT );
+		tent->s.otherEntityNum = traceEnt->s.number;
+		tent->s.eventParm = DirToByte( tr.plane.normal );
+		if ( excessive ) {
+			tent->s.weapon = WP_ROCKET_LAUNCHER;
+			G_RadiusDamage(tr.endpos, ent, s_quadFactor * 70.0, s_quadFactor * 75.0, traceEnt, MOD_LIGHTNING );
+		} else {
+			tent->s.weapon = ent->s.weapon;
 		}
-
-		traceEnt = &g_entities[ tr.entityNum ];
-
-		if ( traceEnt->takedamage) {
-			G_Damage( traceEnt, ent, ent, forward, tr.endpos,
-				damage, 0, MOD_LIGHTNING);
-		}
+		tent->r.svFlags |= SVF_SINGLECLIENT;
+		tent->r.singleClient = ent->s.number;
 
 		if ( traceEnt->takedamage && traceEnt->client ) {
-			tent = G_TempEntity( tr.endpos, EV_MISSILE_HIT );
-			tent->s.otherEntityNum = traceEnt->s.number;
-			tent->s.eventParm = DirToByte( tr.plane.normal );
-			tent->s.weapon = ent->s.weapon;
-			if( LogAccuracyHit( traceEnt, ent ) ) {
+			if ( LogAccuracyHit( traceEnt, ent ) ) {
 				ent->client->accuracy_hits++;
+				G_SetStat( ent, TS_LGHIT, 1 );
 			}
-		} else if ( !( tr.surfaceFlags & SURF_NOIMPACT ) ) {
-			tent = G_TempEntity( tr.endpos, EV_MISSILE_MISS );
-			tent->s.eventParm = DirToByte( tr.plane.normal );
 		}
-
-		break;
 	}
+
+	if ( !( tr.surfaceFlags & SURF_NOIMPACT ) ) {
+		tent = G_TempEntity( tr.endpos, EV_MISSILE_MISS );
+		tent->s.eventParm = DirToByte( tr.plane.normal );
+		tent->r.svFlags |= SVF_SINGLECLIENT;
+		tent->r.singleClient = ent->s.number;
+	}
+
+	if ( traceEnt->takedamage ) {
+		G_Damage( traceEnt, ent, ent, forward, tr.endpos, damage, 0, MOD_LIGHTNING );
+	}
+
+	G_UpdateRanks( ent, TS_LGSHOT );
 }
 
 //======================================================================
