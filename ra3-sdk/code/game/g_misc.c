@@ -335,3 +335,28 @@ Fires at either the target or the current direction.
 void SP_shooter_grenade( gentity_t *ent ) {
 	InitShooter( ent, WP_GRENADE_LAUNCHER);
 }
+
+void G_ResetPip( gentity_t *ent ) {
+	/* FIXME this bit shifting logic is ridiculous, perhaps there was some macro being used */
+	int i;
+	int entNum;
+	int entByte;
+	int pipByte;
+
+	entNum = ent - g_entities;
+	entByte = floor( (float)entNum / 32 );
+
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		pipByte = floor( (float)i / 32 );
+
+		if ( ent->client && ( ( ent->client->ps.pip[pipByte] >> ( i - ( pipByte << 5 ) ) ) & 1 ) ) {
+			trap_ClientSpy( entNum, i, 0 );
+			trap_SendServerCommand( ent - g_entities, va( "pip %d %d", 4, i ) );
+		}
+
+		if ( g_entities[i].client && ( ( g_entities[i].client->ps.pip[entByte] >> ( entNum - ( entByte << 5 ) ) ) & 1 ) ) {
+			trap_ClientSpy( i, entNum, 0 );
+			trap_SendServerCommand( i, va( "pip %d %d", 4, entNum ) );
+		}
+	}
+}
