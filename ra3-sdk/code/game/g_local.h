@@ -976,6 +976,23 @@ void load_config(int numArenas);
 const char *get_next_map(const char *map);
 void load_motd();
 
+//
+// arena_common.c
+//
+enum {
+	PROTECT_NONE,
+	PROTECT_SELF_AND_TEAM,
+	PROTECT_TEAM,
+};
+
+extern char *arena_strings[];
+extern char *protect[];
+
+const char *arenatype_to_string(int type);
+char *encode_command(char *cmd, int key);
+int encode_int(int value, int key);
+int decode_int(int value, int key);
+
 // ai_main.c
 #define MAX_FILEPATH			144
 
