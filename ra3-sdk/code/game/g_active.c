@@ -1078,15 +1078,22 @@ void ClientThink( int clientNum ) {
 	}
 }
 
+/*
+==================
+G_RunClient
 
+==================
+*/
 void G_RunClient( gentity_t *ent ) {
-	if ( !(ent->r.svFlags & SVF_BOT) && !g_synchronousClients.integer ) {
+	G_RunThink( ent );
+
+	if ( !g_synchronousClients.integer ) {
 		return;
 	}
+
 	ent->client->pers.cmd.serverTime = level.time;
 	ClientThink_real( ent );
 }
-
 
 /*
 ==================
