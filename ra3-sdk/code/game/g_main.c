@@ -1152,19 +1152,19 @@ If a new client connects, this will be called after the spawn function.
 */
 void MoveClientToIntermission( gentity_t *ent ) {
 	// take out of follow mode if needed
-	if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
+	if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ||
+	     ent->client->sess.spectatorState == SPECTATOR_UNKNOWN ) {
 		StopFollowing( ent );
 	}
-
 
 	// move to the spot
 	VectorCopy( level.intermission_origin, ent->s.origin );
 	VectorCopy( level.intermission_origin, ent->client->ps.origin );
-	VectorCopy (level.intermission_angle, ent->client->ps.viewangles);
+	VectorCopy( level.intermission_angle, ent->client->ps.viewangles );
 	ent->client->ps.pm_type = PM_INTERMISSION;
 
 	// clean up powerup info
-	memset( ent->client->ps.powerups, 0, sizeof(ent->client->ps.powerups) );
+	memset( ent->client->ps.powerups, 0, sizeof( ent->client->ps.powerups ) );
 
 	ent->client->ps.eFlags = 0;
 	ent->s.eFlags = 0;
@@ -1173,6 +1173,8 @@ void MoveClientToIntermission( gentity_t *ent ) {
 	ent->s.loopSound = 0;
 	ent->s.event = 0;
 	ent->r.contents = 0;
+
+	Cmd_Stats_f( ent, 0 );
 }
 
 /*
