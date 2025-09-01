@@ -27,23 +27,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 /*
 ============
-ScorePlum
-============
-*/
-void ScorePlum( gentity_t *ent, vec3_t origin, int score ) {
-	gentity_t *plum;
-
-	plum = G_TempEntity( origin, EV_SCOREPLUM );
-	// only send this temp entity to a single client
-	plum->r.svFlags |= SVF_SINGLECLIENT;
-	plum->r.singleClient = ent->s.number;
-	//
-	plum->s.otherEntityNum = ent->s.number;
-	plum->s.time = score;
-}
-
-/*
-============
 AddScore
 
 Adds score to both the client and his team
@@ -212,66 +195,19 @@ char	*modNames[] = {
 
 /*
 ==================
-CheckAlmostCapture
-==================
-*/
-void CheckAlmostCapture( gentity_t *self, gentity_t *attacker ) {
-	gentity_t	*ent;
-	vec3_t		dir;
-	char		*classname;
-
-	// if this player was carrying a flag
-	if ( self->client->ps.powerups[PW_REDFLAG] ||
-		self->client->ps.powerups[PW_BLUEFLAG] ||
-		self->client->ps.powerups[PW_NEUTRALFLAG] ) {
-		// get the goal flag this player should have been going for
-		if ( g_gametype.integer == GT_CTF ) {
-			if ( self->client->sess.sessionTeam == TEAM_BLUE ) {
-				classname = "team_CTF_blueflag";
-			}
-			else {
-				classname = "team_CTF_redflag";
-			}
-		}
-		else {
-			if ( self->client->sess.sessionTeam == TEAM_BLUE ) {
-				classname = "team_CTF_redflag";
-			}
-			else {
-				classname = "team_CTF_blueflag";
-			}
-		}
-		ent = NULL;
-		do
-		{
-			ent = G_Find(ent, FOFS(classname), classname);
-		} while (ent && (ent->flags & FL_DROPPED_ITEM));
-		// if we found the destination flag and it's not picked up
-		if (ent && !(ent->r.svFlags & SVF_NOCLIENT) ) {
-			// if the player was *very* close
-			VectorSubtract( self->client->ps.origin, ent->s.origin, dir );
-			if ( VectorLength(dir) < 200 ) {
-				self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_HOLYSHIT;
-				if ( attacker->client ) {
-					attacker->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_HOLYSHIT;
-				}
-			}
-		}
-	}
-}
-
-/*
-==================
 player_die
 ==================
 */
 void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int meansOfDeath ) {
-	gentity_t	*ent;
-	int			anim;
-	int			contents;
-	int			killer;
-	int			i;
-	char		*killerName, *obit;
+	gentity_t *ent;
+	int anim;
+	int contents;
+	int killer;
+	int i;
+	char *killerName;
+	char *obit;
+	gentity_t *tent;
+	vec3_t radiusDir;
 
 	if ( self->client->ps.pm_type == PM_DEAD ) {
 		return;
@@ -281,12 +217,12 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		return;
 	}
 
-	// check for an almost capture
-	CheckAlmostCapture( self, attacker );
+	G_UnTimeShiftClient( self );
 
 	if (self->client && self->client->hook) {
 		Weapon_HookFree(self->client->hook);
 	}
+
 	self->client->ps.pm_type = PM_DEAD;
 
 	if ( attacker ) {
@@ -312,9 +248,9 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		obit = modNames[meansOfDeath];
 	}
 
-	G_LogPrintf("Kill: %i %i %i: %s killed %s by %s\n", 
-		killer, self->s.number, meansOfDeath, killerName, 
-		self->client->pers.netname, obit );
+	G_LogPrintf("Kill: %i %i %i %d: %s killed %s by %s\n",
+	  killer, self->s.number, meansOfDeath, self->client->ps.persistant[PERS_ARENA],
+	  killerName, self->client->pers.netname, obit );
 
 	// broadcast the death event to everyone
 	ent = G_TempEntity( self->r.currentOrigin, EV_OBITUARY );
@@ -327,21 +263,50 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 
 	self->client->ps.persistant[PERS_KILLED]++;
 
-	if (attacker && attacker->client) {
-		attacker->client->lastkilled_client = self->s.number;
+	G_SetStat( self, TS_DEATHS, 1 );
 
+	// send stats about killer to self
+	self->client->pers.killerStats.send = 1;
+
+	if ( attacker && attacker->client ) {
+		attacker->client->pers.lastDamage.victimNum = self->client->ps.clientNum;
+	}
+
+	if (attacker && attacker->client) {
+		self->client->pers.killerStats.clientNum = attacker->client->ps.clientNum;
+		self->client->pers.killerStats.health = attacker->client->ps.stats[STAT_HEALTH];
+		self->client->pers.killerStats.armor = attacker->client->ps.stats[STAT_ARMOR];
+		self->client->pers.killerStats.mod = meansOfDeath;
+
+		if (!level.arenas[(self->client->ps).persistant[PERS_ARENA]].settings.competitionmode) {
+			trap_SendServerCommand(self - g_entities, va("print \"%s^7 had %d health and %d armor left\n\"",
+			  attacker->client->pers.netname, attacker->client->ps.stats[STAT_HEALTH],
+			  attacker->client->ps.stats[STAT_ARMOR]));
+			G_SendEorSingle(self);
+		}
+	}
+
+	if (attacker && attacker->client) {
 		if ( attacker == self || OnSameTeam (self, attacker ) ) {
 			AddScore( attacker, -1 );
 		} else {
 			AddScore( attacker, 1 );
+			G_SetStat( attacker, TS_KILLS, 1 );
 
-			if( meansOfDeath == MOD_GAUNTLET ) {
-				
+			attacker->client->pers.combatStats[self->client->ps.clientNum].meansOfDeath = meansOfDeath;
+			self->client->pers.combatStats[attacker->client->ps.clientNum].killedMe = 1;
+
+			if ( level.arenas[self->client->ps.persistant[PERS_ARENA]].settings.type == AT_REDROVER ) {
+				AddScore( self, -1 );
+			}
+
+			if ( meansOfDeath == MOD_GAUNTLET ) {
 				// play humiliation on player
 				attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
 
 				// add the sprite over the player's head
-				attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
+				attacker->client->ps.eFlags &= ~( EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET |
+				                                  EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
 				attacker->client->ps.eFlags |= EF_AWARD_GAUNTLET;
 				attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 
@@ -351,17 +316,19 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 
 			// check for two kills in a short amount of time
 			// if this is close enough to the last kill, give a reward sound
-			if ( level.time - attacker->client->lastKillTime < CARNAGE_REWARD_TIME ) {
+			if ( level.time - attacker->client->lastKillTime < CARNAGE_REWARD_TIME &&
+			     level.arenas[attacker->client->ps.persistant[PERS_ARENA]].state != ROUND_WARMUP ) {
 				// play excellent on player
 				attacker->client->ps.persistant[PERS_EXCELLENT_COUNT]++;
 
 				// add the sprite over the player's head
-				attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
+				attacker->client->ps.eFlags &= ~( EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET |
+				                                  EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
 				attacker->client->ps.eFlags |= EF_AWARD_EXCELLENT;
 				attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 			}
-			attacker->client->lastKillTime = level.time;
 
+			attacker->client->lastKillTime = level.time;
 		}
 	} else {
 		AddScore( self, -1 );
@@ -370,32 +337,10 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	// Add team bonuses
 	Team_FragBonuses(self, inflictor, attacker);
 
-	// if I committed suicide, the flag does not fall, it returns.
-	if (meansOfDeath == MOD_SUICIDE) {
-		if ( self->client->ps.powerups[PW_NEUTRALFLAG] ) {		// only happens in One Flag CTF
-			Team_ReturnFlag( TEAM_FREE );
-			self->client->ps.powerups[PW_NEUTRALFLAG] = 0;
-		}
-		else if ( self->client->ps.powerups[PW_REDFLAG] ) {		// only happens in standard CTF
-			Team_ReturnFlag( TEAM_RED );
-			self->client->ps.powerups[PW_REDFLAG] = 0;
-		}
-		else if ( self->client->ps.powerups[PW_BLUEFLAG] ) {	// only happens in standard CTF
-			Team_ReturnFlag( TEAM_BLUE );
-			self->client->ps.powerups[PW_BLUEFLAG] = 0;
-		}
-	}
-
 	// if client is in a nodrop area, don't drop anything (but return CTF flags!)
 	contents = trap_PointContents( self->r.currentOrigin, -1 );
-	if ( !( contents & CONTENTS_NODROP )) {
-		TossClientItems( self );
-	}
-	else {
-		if ( self->client->ps.powerups[PW_NEUTRALFLAG] ) {		// only happens in One Flag CTF
-			Team_ReturnFlag( TEAM_FREE );
-		}
-		else if ( self->client->ps.powerups[PW_REDFLAG] ) {		// only happens in standard CTF
+	if ( contents & CONTENTS_NODROP ) {
+		if ( self->client->ps.powerups[PW_REDFLAG] ) {		// only happens in standard CTF
 			Team_ReturnFlag( TEAM_RED );
 		}
 		else if ( self->client->ps.powerups[PW_BLUEFLAG] ) {	// only happens in standard CTF
@@ -407,9 +352,10 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	// send updated scores to any clients that are following this one,
 	// or they would get stale scoreboards
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		gclient_t	*client;
+		gclient_t *client;
 
 		client = &level.clients[i];
+
 		if ( client->pers.connected != CON_CONNECTED ) {
 			continue;
 		}
@@ -444,8 +390,18 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	// remove powerups
 	memset( self->client->ps.powerups, 0, sizeof(self->client->ps.powerups) );
 
+	if (level.arenas[(self->client->ps).persistant[PERS_ARENA]].settings.excessive) {
+		tent = G_TempEntity( self->r.currentOrigin, EV_MISSILE_HIT );
+		tent->s.otherEntityNum = self->s.number;
+		VectorSet(radiusDir, 0.0f, 1.0f, 0.0f);
+		tent->s.eventParm = DirToByte(radiusDir);
+		tent->s.weapon = WP_ROCKET_LAUNCHER;
+		G_RadiusDamage( self->r.currentOrigin, attacker, 100, 100, self, MOD_UNKNOWN );
+		self->health = GIB_HEALTH - 1;
+	}
+
 	// never gib in a nodrop
-	if ( (self->health <= GIB_HEALTH && !(contents & CONTENTS_NODROP) && g_blood.integer) || meansOfDeath == MOD_SUICIDE) {
+	if ( self->health <= GIB_HEALTH && !(contents & CONTENTS_NODROP) && g_blood.integer ) {
 		// gib death
 		GibEntity( self, killer );
 	} else {
@@ -476,7 +432,8 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		self->client->ps.torsoAnim = 
 			( ( self->client->ps.torsoAnim & ANIM_TOGGLEBIT ) ^ ANIM_TOGGLEBIT ) | anim;
 
-		G_AddEvent( self, EV_DEATH1 + i, killer );
+		/* FIXME odd that this no longer cycles death animations */
+		G_AddEvent( self, EV_DEATH2, killer );
 
 		// the body can still be gibbed
 		self->die = body_die;
@@ -486,7 +443,6 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	}
 
 	trap_LinkEntity (self);
-
 }
 
 
