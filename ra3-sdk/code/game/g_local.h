@@ -827,6 +827,11 @@ void SetLeader(int team, int client);
 void CheckTeamLeader( int team );
 void G_RunThink (gentity_t *ent);
 void QDECL G_LogPrintf( const char *fmt, ... );
+
+void CountReadyClients( int *param_1, int *param_2, int *param_3, int *param_4, int arenaNum );
+void SetClientReadyMasks( int readyMask, int arenaNum );
+void ClearClientReady( int arenaNum );
+
 void SendScoreboardMessageToAllClients( void );
 void QDECL G_Printf( const char *fmt, ... );
 void QDECL G_Error( const char *fmt, ... );
