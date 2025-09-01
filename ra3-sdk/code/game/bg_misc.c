@@ -1140,7 +1140,13 @@ void BG_PlayerStateToEntityState( playerState_t *ps, entityState_t *s, qboolean 
 	s->pos.trType = TR_INTERPOLATE;
 	VectorCopy( ps->origin, s->pos.trBase );
 	if ( snap ) {
-		SnapVector( s->pos.trBase );
+		if ( ( s->eFlags & EF_FIRING ) && s->weapon == WP_LIGHTNING ) {
+			VectorScale( s->apos.trBase, 4.0f, s->apos.trBase );
+			SnapVector( s->apos.trBase );
+			VectorScale( s->apos.trBase, 0.25f, s->apos.trBase );
+		} else {
+			SnapVector( s->apos.trBase );
+		}
 	}
 	// set the trDelta for flag direction
 	VectorCopy( ps->velocity, s->pos.trDelta );
