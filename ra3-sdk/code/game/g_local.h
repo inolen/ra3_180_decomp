@@ -1350,6 +1350,8 @@ void	trap_BotResetWeaponState(int weaponstate);
 
 int		trap_GeneticParentsAndChildSelection(int numranks, float *ranks, int *parent1, int *parent2, int *child);
 
+void	trap_ClientSpy( int spyerNum, int spyeeNum, int add );
+
 void	trap_SnapVector( float *v );
 
 //============================================================================

@@ -788,3 +788,8 @@ int trap_PC_ReadToken( int handle, pc_token_t *pc_token ) {
 int trap_PC_SourceFileAndLine( int handle, char *filename, int *line ) {
 	return syscall( BOTLIB_PC_SOURCE_FILE_AND_LINE, handle, filename, line );
 }
+
+// Rocket Arena extensions
+void trap_ClientSpy( int spyerNum, int spyeeNum, int add ) {
+	syscall( CLIENT_SPY, spyerNum, spyeeNum, add );
+}
