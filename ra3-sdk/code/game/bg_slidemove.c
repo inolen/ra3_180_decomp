@@ -289,17 +289,18 @@ void PM_StepSlideMove( qboolean gravity ) {
 		PM_ClipVelocity( pm->ps->velocity, trace.plane.normal, pm->ps->velocity, OVERCLIP );
 	}
 
-#if 0
+#if 1
 	// if the down trace can trace back to the original position directly, don't step
-	pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, start_o, pm->ps->clientNum, pm->tracemask);
-	if ( trace.fraction == 1.0 ) {
+	pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, start_o, pm->ps->clientNum, pm->tracemask );
+	if ( pm->ps->events[( pm->ps->eventSequence - 1 ) & 1] == EV_JUMP_PAD &&
+	     trace.fraction == 1.0 ) {
 		// use the original move
-		VectorCopy (down_o, pm->ps->origin);
-		VectorCopy (down_v, pm->ps->velocity);
+		VectorCopy( down_o, pm->ps->origin );
+		VectorCopy( down_v, pm->ps->velocity );
 		if ( pm->debugLevel ) {
-			Com_Printf("%i:bend\n", c_pmove);
+			Com_Printf( "%i:bend\n", c_pmove );
 		}
-	} else 
+	} else
 #endif
 	{
 		// use the step move
