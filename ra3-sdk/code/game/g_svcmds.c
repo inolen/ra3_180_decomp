@@ -647,6 +647,18 @@ void G_Pause( int arenaNum ) {
 	set_arena_configstring( arenaNum );
 }
 
+/*
+===================
+G_UnPause
+===================
+*/
+void G_UnPause( int arenaNum ) {
+	level.arenas[arenaNum].state = ROUND_UNPAUSED;
+	level.arenas[arenaNum].nextCheckFrame = 0;
+	level.arenas[arenaNum].roundBeginTime = level.arenas[arenaNum].roundBeginTime + ( level.time - level.arenas[arenaNum].pauseTime );
+	level.arenas[arenaNum].matchBeginTime = level.arenas[arenaNum].matchBeginTime + ( level.time - level.arenas[arenaNum].pauseTime );
+}
+
 char	*ConcatArgs( int start );
 
 /*
