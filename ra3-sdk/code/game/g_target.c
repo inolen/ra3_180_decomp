@@ -420,12 +420,11 @@ void SP_target_position( gentity_t *self ){
 	G_SetOrigin( self, self->s.origin );
 }
 
-static void target_location_linkup(gentity_t *ent)
-{
+static void target_location_linkup( gentity_t *ent ) {
 	int i;
 	int n;
 
-	if (level.locationLinked) 
+	if ( level.locationLinked )
 		return;
 
 	level.locationLinked = qtrue;
@@ -434,10 +433,10 @@ static void target_location_linkup(gentity_t *ent)
 
 	trap_SetConfigstring( CS_LOCATIONS, "unknown" );
 
-	for (i = 0, ent = g_entities, n = 1;
-			i < level.num_entities;
-			i++, ent++) {
-		if (ent->classname && !Q_stricmp(ent->classname, "target_location")) {
+	for ( i = 0, ent = g_entities, n = 1;
+	      i < level.num_entities && n < MAX_LOCATIONS;
+	      i++, ent++ ) {
+		if ( ent->classname && !Q_stricmp( ent->classname, "target_location" ) ) {
 			// lets overload some variables!
 			ent->health = n; // use for location marking
 			trap_SetConfigstring( CS_LOCATIONS + n, ent->message );
