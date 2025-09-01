@@ -618,6 +618,9 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 			if ( g_dmflags.integer & DF_NO_FALLING ) {
 				break;
 			}
+			if ( ent->client && !level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.fallingdamage ) {
+				break;
+			}
 			if ( event == EV_FALL_FAR ) {
 				damage = 10;
 			} else {
