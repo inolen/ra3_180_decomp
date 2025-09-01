@@ -493,7 +493,15 @@ Actions that happen once a second
 ==================
 */
 void ClientTimerActions( gentity_t *ent, int msec ) {
-	gclient_t	*client;
+	gclient_t *client;
+	int i;
+	int *addAmmoTime;
+	int *ammo;
+	arenaState_t *arena;
+	int excessive;
+
+	arena = &level.arenas[ent->client->ps.persistant[PERS_ARENA]];
+	excessive = arena->settings.excessive;
 
 	client = ent->client;
 	client->timeResidual += msec;
@@ -501,31 +509,56 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 	while ( client->timeResidual >= 1000 ) {
 		client->timeResidual -= 1000;
 
-		// regenerate
-		if ( client->ps.powerups[PW_REGEN] ) {
-			if ( ent->health < client->ps.stats[STAT_MAX_HEALTH]) {
-				ent->health += 15;
-				if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] * 1.1 ) {
-					ent->health = client->ps.stats[STAT_MAX_HEALTH] * 1.1;
+		if ( excessive ) {
+			if ( ent->health < 300 ) {
+				if ( client->ps.powerups[PW_REGEN] ) {
+					ent->health += 50;
+				} else {
+					ent->health += 5;
 				}
-				G_AddEvent( ent, EV_POWERUP_REGEN, 0 );
-			} else if ( ent->health < client->ps.stats[STAT_MAX_HEALTH] * 2) {
-				ent->health += 5;
-				if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] * 2 ) {
-					ent->health = client->ps.stats[STAT_MAX_HEALTH] * 2;
+
+				if ( ent->health > 300 ) {
+					ent->health = 300;
 				}
-				G_AddEvent( ent, EV_POWERUP_REGEN, 0 );
 			}
 		} else {
-			// count down health when over max
-			if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] ) {
-				ent->health--;
+			if ( client->ps.powerups[PW_REGEN] ) {
+				if ( ent->health < client->ps.stats[STAT_MAX_HEALTH] ) {
+					ent->health += 15;
+					if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] * 1.1 ) {
+						ent->health = client->ps.stats[STAT_MAX_HEALTH] * 1.1;
+					}
+					G_AddEvent( ent, EV_POWERUP_REGEN, 0 );
+				} else if ( ent->health < client->ps.stats[STAT_MAX_HEALTH] * 2 ) {
+					ent->health += 5;
+					if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] * 2 ) {
+						ent->health = client->ps.stats[STAT_MAX_HEALTH] * 2;
+					}
+					G_AddEvent( ent, EV_POWERUP_REGEN, 0 );
+				}
+			} else {
+				// count down health when over max
+				if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] ) {
+					ent->health--;
+				}
+			}
+
+			// count down armor when over max
+			if ( client->ps.stats[STAT_ARMOR] > client->ps.stats[STAT_MAX_HEALTH] ) {
+				client->ps.stats[STAT_ARMOR]--;
 			}
 		}
+	}
 
-		// count down armor when over max
-		if ( client->ps.stats[STAT_ARMOR] > client->ps.stats[STAT_MAX_HEALTH] ) {
-			client->ps.stats[STAT_ARMOR]--;
+	if ( excessive && arena->settings.type != AT_PRACTICE ) {
+		addAmmoTime = ent->addAmmoTime;
+		ammo = ent->client->ps.ammo;
+
+		for ( i = 2; i < 10; i++ ) {
+			while ( ammo[i] < weaponData[i].excessiveMaxAmmo && level.time >= addAmmoTime[i] ) {
+				addAmmoTime[i] += weaponData[i].excessiveAddTime * 4;
+				ammo[i]++;
+			}
 		}
 	}
 }
