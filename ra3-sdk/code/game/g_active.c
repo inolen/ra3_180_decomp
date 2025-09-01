@@ -316,46 +316,142 @@ void	G_TouchTriggers( gentity_t *ent ) {
 
 /*
 =================
+SpectatorCheckButtons
+=================
+*/
+#define FLAG_CHANGE_MODE 1
+#define FLAG_CHANGE_TRACKING 2
+
+void SpectatorCheckButtons( gentity_t *ent, usercmd_t *ucmd ) {
+	gclient_t *client;
+
+	client = ent->client;
+
+	if ( ( client->buttons & BUTTON_ATTACK ) == 0 && level.time > client->nextObserverChangeTime ) {
+		client->observerFlags &= ~FLAG_CHANGE_MODE;
+	} else if ( client->ps.persistant[PERS_ARENA] && ( client->buttons & BUTTON_ATTACK ) && !( client->observerFlags & FLAG_CHANGE_MODE ) ) {
+		client->nextObserverChangeTime = level.time + 250;
+		client->observerFlags |= FLAG_CHANGE_MODE;
+		change_omode( ent );
+	}
+
+	if ( ucmd->upmove == 0 && level.time > client->nextObserverChangeTime ) {
+		client->observerFlags &= ~FLAG_CHANGE_TRACKING;
+	}
+
+	if ( ( client->sess.spectatorState == SPECTATOR_UNKNOWN || client->sess.spectatorState == SPECTATOR_FOLLOW ) && ucmd->upmove &&
+	     !( client->observerFlags & FLAG_CHANGE_TRACKING ) ) {
+		client->nextObserverChangeTime = level.time + 250;
+		client->observerFlags |= FLAG_CHANGE_TRACKING;
+
+		if ( ucmd->upmove > 0 ) {
+			track_next( ent );
+		} else {
+			track_prev( ent );
+		}
+	}
+}
+
+/*
+=================
+DoFollowTypeThink
+=================
+*/
+void DoFollowTypeThink( gentity_t *ent, usercmd_t *ucmd ) {
+	gclient_t *client;     // 08
+	gclient_t *followed;   // 0C
+	int followedClientNum; // 10
+	int eflags;            // 14
+	int pers[16];
+	int i;
+
+	client = ent->client;
+
+	followedClientNum = ent->client->sess.spectatorClient;
+
+	if ( followedClientNum < 0 ) {
+		return;
+	}
+
+	followed = &level.clients[followedClientNum];
+
+	if ( followed->pers.connected != CON_CONNECTED ||
+	     followed->sess.sessionTeam == TEAM_FREE ||
+	     followed->ps.persistant[PERS_ARENA] != ent->client->ps.persistant[PERS_ARENA] ||
+	     followed->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ||
+	     followed == ent->client ) {
+		track_next( ent );
+		return;
+	}
+
+	for ( i = 0; i < (int)( sizeof( pers ) / sizeof( pers[0] ) ); i++ ) {
+		pers[i] = ent->client->ps.persistant[i];
+	}
+
+	eflags = ent->client->ps.eFlags & EF_VOTED;
+
+	/* copy bulk of playerstate from followed client */
+	ent->client->ps = followed->ps;
+
+	/* restore state unique to us */
+	ent->client->ps.eFlags |= eflags;
+
+	for ( i = 0; i < (int)( sizeof( pers ) / sizeof( pers[0] ) ); i++ ) {
+		ent->client->ps.persistant[i] = pers[i];
+	}
+
+	ent->client->ps.pm_flags |= PMF_FOLLOW;
+
+	if ( client->sess.spectatorState == SPECTATOR_UNKNOWN ) {
+		client->ps.stats[STAT_SPECTATOR] = SPECTATOR_UNKNOWN;
+	} else {
+		client->ps.stats[STAT_SPECTATOR] = SPECTATOR_NOT;
+	}
+}
+
+/*
+=================
 SpectatorThink
 =================
 */
 void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
-	pmove_t	pm;
-	gclient_t	*client;
+	pmove_t pm;
+	gclient_t *client;
 
 	client = ent->client;
 
-	if ( client->sess.spectatorState != SPECTATOR_FOLLOW ) {
+	SpectatorCheckButtons( ent, ucmd );
+
+	if ( client->sess.spectatorState == SPECTATOR_UNKNOWN ||
+	     client->sess.spectatorState == SPECTATOR_FOLLOW ) {
+		DoFollowTypeThink( ent, ucmd );
+	} else {
 		client->ps.pm_type = PM_SPECTATOR;
-		client->ps.speed = 400;	// faster than normal
+		client->ps.speed = 400; // faster than normal
+		client->ps.pm_flags &= ~PMF_FOLLOW;
 
 		// set up for pmove
-		memset (&pm, 0, sizeof(pm));
+		memset( &pm, 0, sizeof( pm ) );
 		pm.ps = &client->ps;
 		pm.cmd = *ucmd;
-		pm.tracemask = MASK_PLAYERSOLID & ~CONTENTS_BODY;	// spectators can fly through bodies
+		pm.tracemask = MASK_PLAYERSOLID & ~CONTENTS_BODY; // spectators can fly through bodies
 		pm.trace = trap_Trace;
 		pm.pointcontents = trap_PointContents;
 
 		// perform a pmove
-		Pmove (&pm);
+		Pmove( &pm );
 		// save results of pmove
 		VectorCopy( client->ps.origin, ent->s.origin );
 
 		G_TouchTriggers( ent );
 		trap_UnlinkEntity( ent );
+
+		client->ps.stats[STAT_SPECTATOR] = SPECTATOR_NOT;
 	}
 
 	client->oldbuttons = client->buttons;
 	client->buttons = ucmd->buttons;
-
-	// attack button cycles through spectators
-	if ( ( client->buttons & BUTTON_ATTACK ) && ! ( client->oldbuttons & BUTTON_ATTACK ) ) {
-		Cmd_FollowCycle_f( ent, 1 );
-	}
 }
-
-
 
 /*
 =================
