@@ -368,7 +368,7 @@ void CopyToBodyQue( gentity_t *ent ) {
 
 	body->clipmask = CONTENTS_SOLID | CONTENTS_PLAYERCLIP;
 	body->r.contents = CONTENTS_CORPSE;
-	body->r.ownerNum = ent->s.number;
+	body->r.ownerNum = ent->r.ownerNum;
 
 	body->nextthink = level.time + 5000;
 	body->think = BodySink;
