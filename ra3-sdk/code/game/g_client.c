@@ -456,30 +456,6 @@ team_t TeamCount( int ignoreClientNum, int team ) {
 
 /*
 ================
-TeamLeader
-
-Returns the client number of the team leader
-================
-*/
-int TeamLeader( int team ) {
-	int		i;
-
-	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		if ( level.clients[i].pers.connected == CON_DISCONNECTED ) {
-			continue;
-		}
-		if ( level.clients[i].sess.sessionTeam == team ) {
-			if ( level.clients[i].sess.teamLeader )
-				return i;
-		}
-	}
-
-	return -1;
-}
-
-
-/*
-================
 PickTeam
 
 ================
@@ -510,18 +486,16 @@ ForceClientSkin
 Forces a client's skin (for teamplay)
 ===========
 */
-/*
-static void ForceClientSkin( gclient_t *client, char *model, const char *skin ) {
+void ForceClientSkin( gclient_t *client, char *model, const char *skin ) {
 	char *p;
 
-	if ((p = Q_strrchr(model, '/')) != 0) {
+	if ( ( p = strchr( model, '/' ) ) != 0 ) {
 		*p = 0;
 	}
 
-	Q_strcat(model, MAX_QPATH, "/");
-	Q_strcat(model, MAX_QPATH, skin);
+	Q_strcat( model, 32, "/" );
+	Q_strcat( model, 32, skin );
 }
-*/
 
 /*
 ===========
@@ -609,6 +583,14 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 	}
 }
 
+/*
+===========
+UpdateDBID
+===========
+*/
+int UpdateDBID(gclient_t *client,char *userinfo) {
+	return 0;
+}
 
 /*
 ===========
@@ -622,18 +604,15 @@ if desired.
 ============
 */
 void ClientUserinfoChanged( int clientNum ) {
+	char model[32];
+	char oldname[MAX_STRING_CHARS];
+	char c1[MAX_INFO_STRING];
+	char c2[MAX_INFO_STRING];
+	char userinfo[MAX_INFO_STRING];
 	gentity_t *ent;
-	int		teamTask, teamLeader, team, health;
-	char	*s;
-	char	model[MAX_QPATH];
-	char	headModel[MAX_QPATH];
-	char	oldname[MAX_STRING_CHARS];
-	gclient_t	*client;
-	char	c1[MAX_INFO_STRING];
-	char	c2[MAX_INFO_STRING];
-	char	redTeam[MAX_INFO_STRING];
-	char	blueTeam[MAX_INFO_STRING];
-	char	userinfo[MAX_INFO_STRING];
+	char *s;
+	gclient_t *client;
+	int id;
 
 	ent = g_entities + clientNum;
 	client = ent->client;
@@ -641,8 +620,8 @@ void ClientUserinfoChanged( int clientNum ) {
 	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
 
 	// check for malformed or illegal info strings
-	if ( !Info_Validate(userinfo) ) {
-		strcpy (userinfo, "\\name\\badinfo");
+	if ( !Info_Validate( userinfo ) ) {
+		strcpy( userinfo, "\\name\\badinfo" );
 	}
 
 	// check for local client
@@ -659,126 +638,97 @@ void ClientUserinfoChanged( int clientNum ) {
 		client->pers.predictItemPickup = qtrue;
 	}
 
+	s = Info_ValueForKey( userinfo, "cg_debugHits" );
+	if ( !atoi( s ) ) {
+		client->pers.debugDelag = 0;
+	} else {
+		client->pers.debugDelag = 1;
+	}
+
 	// set name
-	Q_strncpyz ( oldname, client->pers.netname, sizeof( oldname ) );
-	s = Info_ValueForKey (userinfo, "name");
-	ClientCleanName( s, client->pers.netname, sizeof(client->pers.netname) );
+	Q_strncpyz( oldname, client->pers.netname, sizeof( oldname ) );
+	s = Info_ValueForKey( userinfo, "name" );
+	ClientCleanName( s, client->pers.netname, sizeof( client->pers.netname ) );
+
+	if ( g_trackPlayers.integer ) {
+		if ( !client->pers.dbId ) {
+			id = UpdateDBID( client, userinfo );
+
+			if ( id ) {
+				client->pers.dbId = id;
+
+				G_LogPrintf( "KnownPlayer: %d %d: %s.\n", clientNum, client->pers.dbId, client->pers.netname );
+
+				trap_SendServerCommand( clientNum, va( "print \"^1Notice: ^7This server tracks player names and GUIDs for statistical purposes.\nIf you do not agree with this, please disconnect now.\n^3Your player-id on this server is %d.\n\"", client->pers.dbId ) );
+			}
+		}
+
+		if ( client->pers.dbId ) {
+			if ( Q_stricmp( oldname, s ) ) {
+				DB_UpdateAliases( ent );
+			}
+		}
+	}
 
 	if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
 		if ( client->sess.spectatorState == SPECTATOR_SCOREBOARD ) {
-			Q_strncpyz( client->pers.netname, "scoreboard", sizeof(client->pers.netname) );
+			Q_strncpyz( client->pers.netname, "scoreboard", sizeof( client->pers.netname ) );
 		}
 	}
 
 	if ( client->pers.connected == CON_CONNECTED ) {
 		if ( strcmp( oldname, client->pers.netname ) ) {
-			trap_SendServerCommand( -1, va("print \"%s" S_COLOR_WHITE " renamed to %s\n\"", oldname, 
-				client->pers.netname) );
+			trap_SendServerCommand( -1, va( "print \"%s" S_COLOR_WHITE " renamed to %s\n\"", oldname,
+			                                client->pers.netname ) );
 		}
 	}
 
 	// set max health
-	health = atoi( Info_ValueForKey( userinfo, "handicap" ) );
-	client->pers.maxHealth = health;
+	client->pers.maxHealth = atoi( Info_ValueForKey( userinfo, "handicap" ) );
 	if ( client->pers.maxHealth < 1 || client->pers.maxHealth > 100 ) {
 		client->pers.maxHealth = 100;
 	}
 	client->ps.stats[STAT_MAX_HEALTH] = client->pers.maxHealth;
 
 	// set model
-	if( g_gametype.integer >= GT_TEAM ) {
-		Q_strncpyz( model, Info_ValueForKey (userinfo, "team_model"), sizeof( model ) );
-		Q_strncpyz( headModel, Info_ValueForKey (userinfo, "team_headmodel"), sizeof( headModel ) );
-	} else {
-		Q_strncpyz( model, Info_ValueForKey (userinfo, "model"), sizeof( model ) );
-		Q_strncpyz( headModel, Info_ValueForKey (userinfo, "headmodel"), sizeof( headModel ) );
-	}
+	Q_strncpyz( model, Info_ValueForKey( userinfo, "model" ), 27 );
+	ForceClientSkin( client, model, "default" );
 
-	// bots set their team a few frames later
-	if (g_gametype.integer >= GT_TEAM && g_entities[clientNum].r.svFlags & SVF_BOT) {
-		s = Info_ValueForKey( userinfo, "team" );
-		if ( !Q_stricmp( s, "red" ) || !Q_stricmp( s, "r" ) ) {
-			team = TEAM_RED;
-		} else if ( !Q_stricmp( s, "blue" ) || !Q_stricmp( s, "b" ) ) {
-			team = TEAM_BLUE;
-		} else {
-			// pick the team with the least number of players
-			team = PickTeam( clientNum );
-		}
-	}
-	else {
-		team = client->sess.sessionTeam;
-	}
-
-/*	NOTE: all client side now
-
-	// team
-	switch( team ) {
-	case TEAM_RED:
-		ForceClientSkin(client, model, "red");
-//		ForceClientSkin(client, headModel, "red");
-		break;
-	case TEAM_BLUE:
-		ForceClientSkin(client, model, "blue");
-//		ForceClientSkin(client, headModel, "blue");
-		break;
-	}
-	// don't ever use a default skin in teamplay, it would just waste memory
-	// however bots will always join a team but they spawn in as spectator
-	if ( g_gametype.integer >= GT_TEAM && team == TEAM_SPECTATOR) {
-		ForceClientSkin(client, model, "red");
-//		ForceClientSkin(client, headModel, "red");
-	}
-*/
+	// colors
+	strcpy( c1, Info_ValueForKey( userinfo, "color1" ) );
+	strcpy( c2, Info_ValueForKey( userinfo, "color2" ) );
 
 	// teamInfo
 	s = Info_ValueForKey( userinfo, "teamoverlay" );
-	if ( ! *s || atoi( s ) != 0 ) {
+	if ( !*s || atoi( s ) ) {
 		client->pers.teamInfo = qtrue;
 	} else {
 		client->pers.teamInfo = qfalse;
 	}
-	/*
-	s = Info_ValueForKey( userinfo, "cg_pmove_fixed" );
-	if ( !*s || atoi( s ) == 0 ) {
-		client->pers.pmoveFixed = qfalse;
-	}
-	else {
-		client->pers.pmoveFixed = qtrue;
-	}
-	*/
-
-	// team task (0 = none, 1 = offence, 2 = defence)
-	teamTask = atoi(Info_ValueForKey(userinfo, "teamtask"));
-	// team Leader (1 = leader, 0 is normal player)
-	teamLeader = client->sess.teamLeader;
-
-	// colors
-	strcpy(c1, Info_ValueForKey( userinfo, "color1" ));
-	strcpy(c2, Info_ValueForKey( userinfo, "color2" ));
-
-	strcpy(redTeam, Info_ValueForKey( userinfo, "g_redteam" ));
-	strcpy(blueTeam, Info_ValueForKey( userinfo, "g_blueteam" ));
 
 	// send over a subset of the userinfo keys so other clients can
 	// print scoreboards, display models, and play custom sounds
 	if ( ent->r.svFlags & SVF_BOT ) {
-		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
-			client->pers.netname, team, model, headModel, c1, c2, 
-			client->pers.maxHealth, client->sess.wins, client->sess.losses,
-			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader );
+		s = va( "n\\%s\\t\\%i\\rt\\%i\\model\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\a\\%i\\ec\\%i",
+		        client->pers.netname,
+		        encode_int( client->sess.sessionTeam, ent->client->pers.sessionKey ),
+		        encode_int( client->ps.persistant[PERS_TEAM], ent->client->pers.sessionKey ),
+		        model, c1, c2, client->pers.maxHealth, client->sess.wins, client->sess.losses,
+		        Info_ValueForKey( userinfo, "skill" ), client->ps.persistant[PERS_ARENA], ent->client->pers.sessionKey );
 	} else {
-		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
-			client->pers.netname, client->sess.sessionTeam, model, headModel, redTeam, blueTeam, c1, c2, 
-			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader);
+		s = va( "n\\%s\\t\\%i\\rt\\%i\\model\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\a\\%i\\ec\\%i",
+		        client->pers.netname,
+		        encode_int( client->sess.sessionTeam, ent->client->pers.sessionKey ),
+		        encode_int( client->ps.persistant[PERS_TEAM], ent->client->pers.sessionKey ),
+		        model, c1, c2, client->pers.maxHealth, client->sess.wins, client->sess.losses,
+		        client->ps.persistant[PERS_ARENA], ent->client->pers.sessionKey );
 	}
 
-	trap_SetConfigstring( CS_PLAYERS+clientNum, s );
+	trap_SetConfigstring( CS_PLAYERS + clientNum, s );
 
 	// this is not the userinfo, more like the configstring actually
 	G_LogPrintf( "ClientUserinfoChanged: %i %s\n", clientNum, s );
 }
-
 
 /*
 ===========
