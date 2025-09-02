@@ -524,7 +524,11 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 		}
 
 		// don't allow leading spaces
-		if( colorlessLen == 0 && ch == ' ' ) {
+		if ((!*p && ch == ' ')) {
+			continue;
+		}
+
+		if (ch < 0) {
 			continue;
 		}
 
@@ -535,8 +539,8 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 				break;
 			}
 
-			// don't allow black in a name, period
-			if( ColorIndex(*in) == 0 ) {
+			// ignore invalid colors
+			if( *in == 0 || *in < '0' || *in > '7' ) {
 				in++;
 				continue;
 			}
@@ -556,12 +560,10 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 		// don't count spaces in colorlessLen
 		if( ch == ' ' ) {
 			spaces++;
+
 			if( spaces > 3 ) {
 				continue;
 			}
-			*out++ = ch;
-			len++;
-			continue;
 		}
 		else {
 			spaces = 0;
