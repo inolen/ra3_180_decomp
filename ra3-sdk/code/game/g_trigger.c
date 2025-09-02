@@ -217,6 +217,7 @@ void SP_trigger_push( gentity_t *self ) {
 	self->touch = trigger_push_touch;
 	self->think = AimAtTarget;
 	self->nextthink = level.time + FRAMETIME;
+	self->s.generic1 = self->allowedteam;
 	trap_LinkEntity (self);
 }
 
