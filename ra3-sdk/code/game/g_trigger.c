@@ -44,22 +44,28 @@ void multi_wait( gentity_t *ent ) {
 // so wait for the delay time before firing
 void multi_trigger( gentity_t *ent, gentity_t *activator ) {
 	ent->activator = activator;
+
 	if ( ent->nextthink ) {
-		return;		// can't retrigger until the wait is over
+		return; // can't retrigger until the wait is over
 	}
 
-	if ( activator->client ) {
-		if ( ( ent->spawnflags & 1 ) &&
-			activator->client->sess.sessionTeam != TEAM_RED ) {
-			return;
-		}
-		if ( ( ent->spawnflags & 2 ) &&
-			activator->client->sess.sessionTeam != TEAM_BLUE ) {
-			return;
-		}
+	if ( activator->client && activator->client->sess.sessionTeam != TEAM_SPECTATOR &&
+	     ent->allowedteam != TEAM_SPECTATOR && ent->allowedteam != activator->client->sess.sessionTeam ) {
+		return;
 	}
 
-	G_UseTargets (ent, ent->activator);
+	G_UseTargets( ent, ent->activator );
+
+	if ( activator->client && ent->arena > 0 ) {
+		if ( ent->arena > level.lastArena ) {
+			trap_SendServerCommand( activator - g_entities, "BAD ARENA!!" );
+		} else {
+			trap_SendServerCommand( activator - g_entities, va( "cp \"%s\nType: %s\nPlayers: %d\"",
+			                                                    get_arena_name( ent->arena ),
+			                                                    arenatype_to_string( level.arenas[ent->arena].settings.type ),
+			                                                    count_players_in_arena( ent->arena ) ) );
+		}
+	}
 
 	if ( ent->wait > 0 ) {
 		ent->think = multi_wait;
