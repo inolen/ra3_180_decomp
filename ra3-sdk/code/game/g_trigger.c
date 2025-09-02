@@ -335,6 +335,7 @@ void SP_trigger_teleport( gentity_t *self ) {
 
 	self->s.eType = ET_TELEPORT_TRIGGER;
 	self->touch = trigger_teleporter_touch;
+	self->s.generic1 = self->allowedteam;
 
 	trap_LinkEntity (self);
 }
