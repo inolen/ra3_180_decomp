@@ -370,13 +370,22 @@ void hurt_use( gentity_t *self, gentity_t *other, gentity_t *activator ) {
 }
 
 void hurt_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
-	int		dflags;
+	int dflags;
 
 	if ( !other->takedamage ) {
-		return;
+		if ( !strcmp( current_mapname(), "ra3map4" ) ) {
+			other->takedamage = qtrue;
+		} else {
+			return;
+		}
 	}
 
 	if ( self->timestamp > level.time ) {
+		return;
+	}
+
+	if ( other->client && other->client->sess.sessionTeam != TEAM_SPECTATOR && self->allowedteam != TEAM_SPECTATOR &&
+	     self->allowedteam != other->client->sess.sessionTeam ) {
 		return;
 	}
 
@@ -387,15 +396,17 @@ void hurt_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 	}
 
 	// play sound
-	if ( !(self->spawnflags & 4) ) {
+	if ( !( self->spawnflags & 4 ) ) {
 		G_Sound( other, CHAN_AUTO, self->noise_index );
 	}
 
-	if (self->spawnflags & 8)
+	if ( self->spawnflags & 8 ) {
 		dflags = DAMAGE_NO_PROTECTION;
-	else
+	} else {
 		dflags = 0;
-	G_Damage (other, self, self, NULL, NULL, self->damage, dflags, MOD_TRIGGER_HURT);
+	}
+
+	G_Damage( other, self, self, NULL, NULL, self->damage, dflags, MOD_TRIGGER_HURT );
 }
 
 void SP_trigger_hurt( gentity_t *self ) {
@@ -479,5 +490,3 @@ void SP_func_timer( gentity_t *self ) {
 
 	self->r.svFlags = SVF_NOCLIENT;
 }
-
-
