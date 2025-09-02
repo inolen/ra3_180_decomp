@@ -276,32 +276,40 @@ trigger_teleport
 
 ==============================================================================
 */
-
-void trigger_teleporter_touch (gentity_t *self, gentity_t *other, trace_t *trace ) {
-	gentity_t	*dest;
+void trigger_teleporter_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
+	gentity_t *dest;
 
 	if ( !other->client ) {
 		return;
 	}
+
 	if ( other->client->ps.pm_type == PM_DEAD ) {
 		return;
 	}
-	// Spectators only?
-	if ( ( self->spawnflags & 1 ) && 
-		other->client->sess.sessionTeam != TEAM_SPECTATOR ) {
+
+	if ( self->arena ) {
+		move_to_arena_request( other, self->arena );
 		return;
 	}
 
+	if ( ( self->spawnflags & 1 ) && other->client->sess.sessionTeam != TEAM_SPECTATOR ) {
+		return;
+	}
 
-	dest = 	G_PickTarget( self->target );
-	if (!dest) {
-		G_Printf ("Couldn't find teleporter destination\n");
+	if ( other->client->sess.sessionTeam != TEAM_SPECTATOR && self->allowedteam != TEAM_SPECTATOR &&
+	     self->allowedteam != other->client->sess.sessionTeam ) {
+		return;
+	}
+
+	dest = G_PickTarget( self->target );
+
+	if ( !dest ) {
+		G_Printf( "Couldn't find teleporter destination\n" );
 		return;
 	}
 
 	TeleportPlayer( other, dest->s.origin, dest->s.angles );
 }
-
 
 /*QUAKED trigger_teleport (.5 .5 .5) ? SPECTATOR
 Allows client side prediction of teleportation events.
