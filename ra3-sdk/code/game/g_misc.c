@@ -157,6 +157,8 @@ void SP_misc_model( gentity_t *ent ) {
 
 void locateCamera( gentity_t *ent ) {
 	vec3_t		dir;
+	vec3_t		ownerOrigin;
+	vec3_t		targetOrigin;
 	gentity_t	*target;
 	gentity_t	*owner;
 
@@ -175,30 +177,28 @@ void locateCamera( gentity_t *ent ) {
 		ent->s.frame = 75;
 	}
 
-	// swing camera ?
-	if ( owner->spawnflags & 4 ) {
-		// set to 0 for no rotation at all
-		ent->s.powerups = 0;
-	}
-	else {
-		ent->s.powerups = 1;
-	}
-
 	// clientNum holds the rotate offset
 	ent->s.clientNum = owner->s.clientNum;
 
-	VectorCopy( owner->s.origin, ent->s.origin2 );
+	BG_EvaluateTrajectory( &owner->s.pos, level.time, ownerOrigin );
+	VectorCopy( ownerOrigin, ent->s.origin2 );
 
 	// see if the portal_camera has a target
-	target = G_PickTarget( owner->target );
+	if ( ent->model && ent->model[0] ) {
+		target = G_PickTarget( ent->model );
+	} else {
+		target = G_PickTarget( owner->target );
+	}
+
 	if ( target ) {
-		VectorSubtract( target->s.origin, owner->s.origin, dir );
+		BG_EvaluateTrajectory( &target->s.pos, level.time, targetOrigin );
+		VectorSubtract( targetOrigin, ownerOrigin, dir );
 		VectorNormalize( dir );
 	} else {
 		G_SetMovedir( owner->s.angles, dir );
 	}
 
-	ent->s.eventParm = DirToByte( dir );
+	VectorCopy( dir, ent->s.angles );
 }
 
 /*QUAKED misc_portal_surface (0 0 1) (-8 -8 -8) (8 8 8)
