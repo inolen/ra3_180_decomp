@@ -116,7 +116,8 @@ field_t fields[] = {
 	{"angle", FOFS(s.angles), F_ANGLEHACK},
 	{"targetShaderName", FOFS(targetShaderName), F_LSTRING},
 	{"targetShaderNewName", FOFS(targetShaderNewName), F_LSTRING},
-
+	{"arena", FOFS(arena), F_INT},
+	{"allowedteam", FOFS(allowedteam), F_INT},
 	{NULL}
 };
 
