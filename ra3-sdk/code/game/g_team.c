@@ -434,14 +434,13 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 	gentity_t *ent;
 	int flag_pw, enemy_flag_pw;
 	int otherteam;
-	int tokens;
 	gentity_t *flag, *carrier = NULL;
 	char *c;
 	vec3_t v1, v2;
 	int team;
 
 	// no bonus for fragging yourself or team mates
-	if (!targ->client || !attacker->client || targ == attacker || OnSameTeam(targ, attacker))
+	if (!targ->client || !attacker->client || targ == attacker)
 		return;
 
 	team = targ->client->sess.sessionTeam;
@@ -458,36 +457,13 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 		enemy_flag_pw = PW_REDFLAG;
 	}
 
-	if (g_gametype.integer == GT_1FCTF) {
-		enemy_flag_pw = PW_NEUTRALFLAG;
-	} 
-
 	// did the attacker frag the flag carrier?
-	tokens = 0;
-
 	if (targ->client->ps.powerups[enemy_flag_pw]) {
 		attacker->client->pers.teamState.lastfraggedcarrier = level.time;
 		AddScore(attacker, CTF_FRAG_CARRIER_BONUS);
 		attacker->client->pers.teamState.fragcarrier++;
+
 		PrintMsg(NULL, "%s" S_COLOR_WHITE " fragged %s's flag carrier!\n",
-			attacker->client->pers.netname, TeamName(team));
-
-		// the target had the flag, clear the hurt carrier
-		// field on the other team
-		for (i = 0; i < g_maxclients.integer; i++) {
-			ent = g_entities + i;
-			if (ent->inuse && ent->client->sess.sessionTeam == otherteam)
-				ent->client->pers.teamState.lasthurtcarrier = 0;
-		}
-		return;
-	}
-
-	// did the attacker frag a head carrier? other->client->ps.generic1
-	if (tokens) {
-		attacker->client->pers.teamState.lastfraggedcarrier = level.time;
-		AddScore(attacker, CTF_FRAG_CARRIER_BONUS * tokens * tokens);
-		attacker->client->pers.teamState.fragcarrier++;
-		PrintMsg(NULL, "%s" S_COLOR_WHITE " fragged %s's skull carrier!\n",
 			attacker->client->pers.netname, TeamName(team));
 
 		// the target had the flag, clear the hurt carrier
@@ -510,30 +486,10 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 		attacker->client->pers.teamState.carrierdefense++;
 		targ->client->pers.teamState.lasthurtcarrier = 0;
 
-		attacker->client->ps.persistant[PERS_ACCURACY_COUNT]++;
 		team = attacker->client->sess.sessionTeam;
-		// add the sprite over the player's head
-		attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
-		attacker->client->ps.eFlags |= EF_AWARD_ACCURACY;
-		attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 
-		return;
-	}
-
-	if (targ->client->pers.teamState.lasthurtcarrier &&
-		level.time - targ->client->pers.teamState.lasthurtcarrier < CTF_CARRIER_DANGER_PROTECT_TIMEOUT) {
-		// attacker is on the same team as the skull carrier and
-		AddScore(attacker, CTF_CARRIER_DANGER_PROTECT_BONUS);
-
-		attacker->client->pers.teamState.carrierdefense++;
-		targ->client->pers.teamState.lasthurtcarrier = 0;
-
-		attacker->client->ps.persistant[PERS_ACCURACY_COUNT]++;
-		team = attacker->client->sess.sessionTeam;
-		// add the sprite over the player's head
-		attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
-		attacker->client->ps.eFlags |= EF_AWARD_ACCURACY;
-		attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+		PrintMsg(NULL, "%s^7 defends %s\'s flag carrier against an agressive enemy\n",
+			attacker->client->pers.netname, TeamName(team));
 
 		return;
 	}
@@ -553,13 +509,6 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 	default:
 		return;
 	}
-	// find attacker's team's flag carrier
-	for (i = 0; i < g_maxclients.integer; i++) {
-		carrier = g_entities + i;
-		if (carrier->inuse && carrier->client->ps.powerups[flag_pw])
-			break;
-		carrier = NULL;
-	}
 	flag = NULL;
 	while ((flag = G_Find (flag, FOFS(classname), c)) != NULL) {
 		if (!(flag->flags & FL_DROPPED_ITEM))
@@ -568,6 +517,14 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 
 	if (!flag)
 		return; // can't find attacker's flag
+
+	// find attacker's team's flag carrier
+	for (i = 0; i < g_maxclients.integer; i++) {
+		carrier = g_entities + i;
+		if (carrier->inuse && carrier->client->ps.powerups[flag_pw])
+			break;
+		carrier = NULL;
+	}
 
 	// ok we have the attackers flag and a pointer to the carrier
 
@@ -585,11 +542,13 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 		AddScore(attacker, CTF_FLAG_DEFENSE_BONUS);
 		attacker->client->pers.teamState.basedefense++;
 
-		attacker->client->ps.persistant[PERS_ACCURACY_COUNT]++;
-		// add the sprite over the player's head
-		attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
-		attacker->client->ps.eFlags |= EF_AWARD_ACCURACY;
-		attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+		if ( ( flag->r.svFlags & SVF_NOCLIENT ) ) {
+			PrintMsg( NULL, "%s^7 defends the %s flag.\n",
+			          attacker->client->pers.netname, TeamName( attacker->client->sess.sessionTeam ) );
+		} else {
+			PrintMsg( NULL, "%s^7 defends the %s base.\n",
+			          attacker->client->pers.netname, TeamName( attacker->client->sess.sessionTeam ) );
+		}
 
 		return;
 	}
@@ -606,11 +565,8 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 			AddScore(attacker, CTF_CARRIER_PROTECT_BONUS);
 			attacker->client->pers.teamState.carrierdefense++;
 
-			attacker->client->ps.persistant[PERS_ACCURACY_COUNT]++;
-			// add the sprite over the player's head
-			attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
-			attacker->client->ps.eFlags |= EF_AWARD_ACCURACY;
-			attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+			PrintMsg( NULL, "%s^7 defends the %s\'s flag carrier.\n",
+			          attacker->client->pers.netname, TeamName( attacker->client->sess.sessionTeam ) );
 
 			return;
 		}
