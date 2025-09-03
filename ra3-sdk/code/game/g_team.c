@@ -610,9 +610,6 @@ gentity_t *Team_ResetFlag( int team ) {
 	case TEAM_BLUE:
 		c = "team_CTF_blueflag";
 		break;
-	case TEAM_FREE:
-		c = "team_CTF_neutralflag";
-		break;
 	default:
 		return NULL;
 	}
@@ -633,10 +630,8 @@ gentity_t *Team_ResetFlag( int team ) {
 }
 
 void Team_ResetFlags( void ) {
-	if( g_gametype.integer == GT_CTF ) {
-		Team_ResetFlag( TEAM_RED );
-		Team_ResetFlag( TEAM_BLUE );
-	}
+	Team_ResetFlag( TEAM_RED );
+	Team_ResetFlag( TEAM_BLUE );
 }
 
 void Team_ReturnFlagSound( gentity_t *ent, int team ) {
