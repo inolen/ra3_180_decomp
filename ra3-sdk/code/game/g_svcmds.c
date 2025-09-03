@@ -75,7 +75,7 @@ static int			numIPFilters;
 StringToFilter
 =================
 */
-static qboolean StringToFilter (char *s, ipFilter_t *f)
+static qboolean StringToFilter (char *s, unsigned *mask, unsigned *compare)
 {
 	char	num[128];
 	int		i, j;
@@ -119,8 +119,8 @@ static qboolean StringToFilter (char *s, ipFilter_t *f)
 		s++;
 	}
 	
-	f->mask = *(unsigned *)m;
-	f->compare = *(unsigned *)b;
+	*mask = *(int *)m;
+	*compare = *(int *)b;
 	
 	return qtrue;
 }
@@ -229,7 +229,7 @@ static void AddIP( char *str )
 		numIPFilters++;
 	}
 	
-	if (!StringToFilter (str, &ipFilters[i]))
+	if (!StringToFilter (str, &ipFilters[i].mask, &ipFilters[i].compare))
 		ipFilters[i].compare = 0xffffffffu;
 
 	UpdateIPBans();
@@ -298,7 +298,7 @@ void Svcmd_RemoveIP_f (void)
 
 	trap_Argv( 1, str, sizeof( str ) );
 
-	if (!StringToFilter (str, &f))
+	if (!StringToFilter (str, &f.mask, &f.compare))
 		return;
 
 	for (i=0 ; i<numIPFilters ; i++) {
