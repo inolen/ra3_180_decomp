@@ -727,20 +727,12 @@ Flags are unique in that if they are dropped, the base flag must be respawned wh
 ==============
 */
 void Team_DroppedFlagThink(gentity_t *ent) {
-	int		team = TEAM_FREE;
-
 	if( ent->item->giTag == PW_REDFLAG ) {
-		team = TEAM_RED;
+		Team_ReturnFlagSound( Team_ResetFlag( TEAM_RED ), TEAM_RED );
 	}
 	else if( ent->item->giTag == PW_BLUEFLAG ) {
-		team = TEAM_BLUE;
+		Team_ReturnFlagSound( Team_ResetFlag( TEAM_BLUE ), TEAM_BLUE );
 	}
-	else if( ent->item->giTag == PW_NEUTRALFLAG ) {
-		team = TEAM_FREE;
-	}
-
-	Team_ReturnFlagSound( Team_ResetFlag( team ), team );
-	// Reset Flag will delete this entity
 }
 
 
