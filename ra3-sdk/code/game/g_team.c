@@ -746,6 +746,74 @@ int Pickup_Team( gentity_t *ent, gentity_t *other ) {
 
 /*
 ===========
+Target_GetLocation
+===========
+*/
+int Target_GetLocation( gentity_t *ent, char *out, int outSize ) {
+	gentity_t *loc;
+	gentity_t *best;
+	float bestDist;
+	float dist;
+	vec3_t forward;
+	vec3_t right;
+	vec3_t up;
+	vec3_t end;
+	vec3_t start;
+	vec3_t origin;
+	trace_t tr;
+
+	AngleVectors( ent->client->ps.viewangles, forward, right, up );
+	VectorCopy( ent->s.pos.trBase, start );
+	start[2] += ent->client->ps.viewheight;
+	VectorMA( start, 14.0f, forward, start );
+	SnapVector( start );
+	VectorMA( start, 8192.0f, forward, end );
+
+	trap_Trace( &tr, start, NULL, NULL, end, ent->s.number, -1 );
+	SnapVectorTowards( tr.endpos, start );
+
+	best = NULL;
+	bestDist = 3 * 8192.0 * 8192.0;
+	VectorCopy( tr.endpos, origin );
+
+	for ( loc = level.locationHead; loc; loc = loc->nextTrain ) {
+		dist = ( origin[0] - loc->r.currentOrigin[0] ) * ( origin[0] - loc->r.currentOrigin[0] ) +
+		       ( origin[1] - loc->r.currentOrigin[1] ) * ( origin[1] - loc->r.currentOrigin[1] ) +
+		       ( origin[2] - loc->r.currentOrigin[2] ) * ( origin[2] - loc->r.currentOrigin[2] );
+
+		if ( dist > bestDist ) {
+			continue;
+		}
+
+		if ( !trap_InPVS( origin, loc->r.currentOrigin ) ) {
+			continue;
+		}
+
+		bestDist = dist;
+		best = loc;
+	}
+
+	if ( !best ) {
+		return 0;
+	}
+
+	if ( best->count ) {
+		if ( best->count < 0 ) {
+			best->count = 0;
+		}
+		if ( best->count > 7 ) {
+			best->count = 7;
+		}
+		Com_sprintf( out, outSize, "%c%c%s^7", '^', '0' + best->count, best->message );
+	} else {
+		Com_sprintf( out, outSize, "%s", best->message );
+	}
+
+	return 1;
+}
+
+/*
+===========
 Team_GetLocation
 
 Report a location for the player. Uses placed nearby target_location entities
