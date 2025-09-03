@@ -424,6 +424,16 @@ void G_MoverTeam( gentity_t *ent ) {
 
 	// the move succeeded
 	for ( part = ent ; part ; part = part->teamchain ) {
+		if ( part->targetname ) {
+			gentity_t *ent;
+
+			ent = G_Find( NULL, FOFS( target ), part->targetname );
+
+			if ( ent && !strcmp( ent->classname, "misc_portal_surface" ) && ent->s.pos.trDuration != 186 ) {
+				locateCamera( ent );
+			}
+		}
+
 		// call the reached function if time is at or past end point
 		if ( part->s.pos.trType == TR_LINEAR_STOP ) {
 			if ( level.time >= part->s.pos.trTime + part->s.pos.trDuration ) {
