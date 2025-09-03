@@ -635,20 +635,15 @@ void Team_ResetFlags( void ) {
 }
 
 void Team_ReturnFlagSound( gentity_t *ent, int team ) {
-	gentity_t	*te;
+	gentity_t *te;
 
-	if (ent == NULL) {
-		G_Printf ("Warning:  NULL passed to Team_ReturnFlagSound\n");
+	if ( ent == NULL ) {
+		G_Printf( "Warning:  NULL passed to Team_ReturnFlagSound\n" );
 		return;
 	}
 
-	te = G_TempEntity( ent->s.pos.trBase, EV_GLOBAL_TEAM_SOUND );
-	if( team == TEAM_BLUE ) {
-		te->s.eventParm = GTS_RED_RETURN;
-	}
-	else {
-		te->s.eventParm = GTS_BLUE_RETURN;
-	}
+	te = G_TempEntity( ent->s.pos.trBase, EV_GLOBAL_SOUND );
+	te->s.eventParm = G_SoundIndex( team == TEAM_RED ? "sound/teamplay/flagret_red.wav" : "sound/teamplay/flagret_blu.wav" );
 	te->r.svFlags |= SVF_BROADCAST;
 }
 
@@ -710,12 +705,7 @@ void Team_CaptureFlagSound( gentity_t *ent, int team ) {
 
 void Team_ReturnFlag( int team ) {
 	Team_ReturnFlagSound(Team_ResetFlag(team), team);
-	if( team == TEAM_FREE ) {
-		PrintMsg(NULL, "The flag has returned!\n" );
-	}
-	else {
-		PrintMsg(NULL, "The %s flag has returned!\n", TeamName(team));
-	}
+	PrintMsg(NULL, "The %s flag has returned!\n", TeamName(team));
 }
 
 void Team_FreeEntity( gentity_t *ent ) {
