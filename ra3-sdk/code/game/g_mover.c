@@ -1150,6 +1150,11 @@ void Touch_Button(gentity_t *ent, gentity_t *other, trace_t *trace ) {
 		return;
 	}
 
+	if ( other->client->sess.sessionTeam != TEAM_SPECTATOR && ent->allowedteam != TEAM_SPECTATOR &&
+	     ent->allowedteam != other->client->sess.sessionTeam ) {
+		return;
+	}
+
 	if ( ent->moverState == MOVER_POS1 ) {
 		Use_BinaryMover( ent, other, other );
 	}
