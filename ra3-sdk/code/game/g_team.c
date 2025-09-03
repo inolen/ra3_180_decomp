@@ -715,9 +715,6 @@ void Team_FreeEntity( gentity_t *ent ) {
 	else if( ent->item->giTag == PW_BLUEFLAG ) {
 		Team_ReturnFlag( TEAM_BLUE );
 	}
-	else if( ent->item->giTag == PW_NEUTRALFLAG ) {
-		Team_ReturnFlag( TEAM_FREE );
-	}
 }
 
 /*
