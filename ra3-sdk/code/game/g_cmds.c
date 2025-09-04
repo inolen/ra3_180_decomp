@@ -478,7 +478,10 @@ void Cmd_Kill_f( gentity_t *ent ) {
 	if ( ent->client->sess.sessionTeam == TEAM_SPECTATOR ) {
 		return;
 	}
-	if (ent->health <= 0) {
+	if ( ent->health <= 0 ) {
+		return;
+	}
+	if ( ent->client->ps.pm_flags & PMF_UNKNOWN ) {
 		return;
 	}
 	ent->flags &= ~FL_GODMODE;
