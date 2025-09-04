@@ -113,12 +113,73 @@ G_MissileImpact
 ================
 */
 void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
-	gentity_t		*other;
-	qboolean		hitClient = qfalse;
+	gentity_t *other;
+	qboolean hitClient;
 
-	(void)dir;
-
+	hitClient = qfalse;
 	other = &g_entities[trace->entityNum];
+
+	// spawn clusters of rockets on BFG impact
+	if ( ent->s.weapon == WP_BFG && ent->parent && ent->parent->client &&
+	     level.arenas[ent->parent->client->ps.persistant[PERS_ARENA]].settings.excessive ) {
+		vec3_t mat[3];
+		vec3_t n;
+		vec3_t reflect;
+		int i;
+		int thinkDelay;
+		gentity_t *m;
+		float spread;
+
+		ent->s.weapon = WP_ROCKET_LAUNCHER;
+
+		VectorCopy( trace->plane.normal, n );
+
+		mat[0][0] = n[0] * -2.0f * n[0] + 1.0f;
+		mat[0][1] = n[0] * -2.0f * n[1];
+		mat[0][2] = n[0] * -2.0f * n[2];
+
+		mat[1][0] = mat[0][1];
+		mat[1][1] = n[1] * -2.0f * n[1] + 1.0f;
+		mat[1][2] = n[1] * -2.0f * n[2];
+
+		mat[2][0] = mat[0][2];
+		mat[2][1] = mat[1][2];
+		mat[2][2] = n[2] * -2.0f * n[2] + 1.0f;
+
+		VectorRotate( dir, mat, reflect );
+
+		spread = DotProduct( reflect, n );
+		spread += spread;
+
+		if ( spread <= 0.0f ) {
+			spread = 0.001f;
+		}
+
+		for ( i = 0; i < 7; i++ ) {
+			vec3_t reflectWithNoise;
+
+			thinkDelay = rand() % 300;
+
+			VectorCopy( reflect, reflectWithNoise );
+			reflectWithNoise[0] += (rand() / (float)INT_MAX - 0.5) * spread;
+			reflectWithNoise[1] += (rand() / (float)INT_MAX - 0.5) * spread;
+			reflectWithNoise[2] += (rand() / (float)INT_MAX - 0.5) * spread;
+			VectorNormalize( reflectWithNoise );
+
+			m = fire_grenade( ent->parent, trace->endpos, reflectWithNoise, thinkDelay, 0);
+
+			if ( m->parent->client && m->parent->client->ps.powerups[PW_QUAD] ) {
+				m->damage = m->damage * g_quadfactor.value;
+				m->splashDamage = m->splashDamage * g_quadfactor.value;
+			}
+
+			m->damage = 80;
+			m->splashRadius = 80;
+			m->splashDamage = 200;
+			m->methodOfDeath = MOD_BFG;
+			m->splashMethodOfDeath = MOD_BFG;
+		}
+	}
 
 	// check for bounce
 	if ( !other->takedamage &&
@@ -129,22 +190,77 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
 	}
 
 	// impact damage
-	if (other->takedamage) {
-		// FIXME: wrong damage direction?
-		if ( ent->damage ) {
-			vec3_t	velocity;
+	if ( other->takedamage && ent->damage ) {
+		vec3_t velocity;
 
-			if( LogAccuracyHit( other, &g_entities[ent->r.ownerNum] ) ) {
-				g_entities[ent->r.ownerNum].client->accuracy_hits++;
-				hitClient = qtrue;
+		if( LogAccuracyHit( other, &g_entities[ent->r.ownerNum] ) ) {
+			g_entities[ent->r.ownerNum].client->accuracy_hits++;
+
+			// record stats
+			if ( ent->s.weapon == WP_ROCKET_LAUNCHER || ent->s.weapon == WP_GRENADE_LAUNCHER ) {
+				if ( other->client && ent->parent && ent->parent->client ) {
+					if ( ent->s.weapon == WP_ROCKET_LAUNCHER ) {
+						G_SetStat( ent->parent, TS_RLHIT, 1 );
+					} else {
+						G_SetStat( ent->parent, TS_GLHIT, 1 );
+					}
+
+					if ( other->client->ps.groundEntityNum == ENTITYNUM_NONE ) {
+						if ( level.arenas[ent->parent->client->ps.persistant[PERS_ARENA]].state != ROUND_WARMUP ) {
+							vec3_t end;
+							vec3_t maxs;
+							vec3_t mins;
+							trace_t tr;
+
+							VectorSet(maxs, 15.0f, 15.0f, 15.0f);
+							VectorSet(mins, -15.0f, -15.0f, -15.0f);
+
+							VectorCopy( other->client->ps.origin, end);
+							end[2] -= 4096.0f;
+
+							trap_Trace( &tr, other->client->ps.origin, mins, maxs, end, other - g_entities,
+							            MASK_WATER | MASK_DEADSOLID );
+
+							if ( tr.fraction < 1.0 && !tr.startsolid ) {
+								float dist1 = Distance( tr.endpos, other->client->ps.origin );
+								float dist2 = Distance( ent->parent->client->ps.origin, other->client->ps.origin );
+
+								if ( dist1 >= 150.0f && dist2 >= 150.0f ) {
+									ent->parent->client->ps.eFlags &=
+										~( EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET |
+									       EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
+
+									/* FIXME these aren't defend / assist awards, but in-air awards for rocket / grenade kills */
+									if ( ent->s.weapon == WP_ROCKET_LAUNCHER ) {
+										ent->parent->client->ps.eFlags |= EF_AWARD_ACCURACY;
+										ent->parent->client->ps.persistant[PERS_ACCURACY_COUNT]++;
+									} else {
+										ent->parent->client->ps.eFlags |= EF_AWARD_HOLYSHIT;
+										ent->parent->client->ps.persistant[PERS_HOLYSHIT_COUNT]++;
+									}
+
+									ent->parent->client->rewardTime = level.time + 2000;
+								}
+							}
+						}
+					}
+				}
+			} else if ( ent->s.weapon == WP_PLASMAGUN ) {
+				G_SetStat( &g_entities[ent->r.ownerNum], TS_PGHIT, 1 );
 			}
+
+			hitClient = qtrue;
+		}
+
+		{
 			BG_EvaluateTrajectoryDelta( &ent->s.pos, level.time, velocity );
+
 			if ( VectorLength( velocity ) == 0 ) {
-				velocity[2] = 1;	// stepped on a grenade
+				velocity[2] = 1; // stepped on a grenade
 			}
-			G_Damage (other, ent, &g_entities[ent->r.ownerNum], velocity,
-				ent->s.origin, ent->damage, 
-				0, ent->methodOfDeath);
+
+			G_Damage( other, ent, &g_entities[ent->r.ownerNum], velocity, ent->s.origin, ent->damage, 0,
+			          ent->methodOfDeath );
 		}
 	}
 
@@ -153,6 +269,7 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
 		vec3_t v;
 
 		nent = G_Spawn();
+
 		if ( other->takedamage && other->client ) {
 
 			G_AddEvent( nent, EV_MISSILE_HIT, DirToByte( trace->plane.normal ) );
@@ -216,12 +333,30 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
 
 	// splash damage (doesn't apply to person directly hit)
 	if ( ent->splashDamage ) {
-		if( G_RadiusDamage( trace->endpos, ent->parent, ent->splashDamage, ent->splashRadius, 
-			other, ent->splashMethodOfDeath ) ) {
-			if( !hitClient ) {
+		if ( G_RadiusDamage( trace->endpos, ent->parent, ent->splashDamage, ent->splashRadius, other,
+		                     ent->splashMethodOfDeath ) ) {
+			if ( !hitClient ) {
 				g_entities[ent->r.ownerNum].client->accuracy_hits++;
+
+				if ( ent->s.weapon == WP_ROCKET_LAUNCHER ) {
+					G_SetStat( &g_entities[ent->r.ownerNum], TS_RLSPLASH, 1 );
+				} else if ( ent->s.weapon == WP_GRENADE_LAUNCHER ) {
+					G_SetStat( &g_entities[ent->r.ownerNum], TS_GLSPLASH, 1 );
+				}
 			}
 		}
+	}
+
+	switch ( ent->s.weapon ) {
+	case WP_ROCKET_LAUNCHER:
+		G_UpdateRanks( &g_entities[ent->r.ownerNum], TS_RLSHOT );
+		break;
+	case WP_GRENADE_LAUNCHER:
+		G_UpdateRanks( &g_entities[ent->r.ownerNum], TS_GLSHOT );
+		break;
+	case WP_PLASMAGUN:
+		G_UpdateRanks( &g_entities[ent->r.ownerNum], TS_PGSHOT );
+		break;
 	}
 
 	trap_LinkEntity( ent );
