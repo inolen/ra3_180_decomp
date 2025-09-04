@@ -112,9 +112,12 @@ void G_ExplodeMissile( gentity_t *ent ) {
 G_MissileImpact
 ================
 */
-void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
+void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
 	gentity_t		*other;
 	qboolean		hitClient = qfalse;
+
+	(void)dir;
+
 	other = &g_entities[trace->entityNum];
 
 	// check for bounce
@@ -230,45 +233,49 @@ G_RunMissile
 ================
 */
 void G_RunMissile( gentity_t *ent ) {
-	vec3_t		origin;
-	trace_t		tr;
-	int			passent;
+	vec3_t origin;
+	vec3_t dir;
+	trace_t tr;
+
+	if ( ent->r.ownerNum >= 0 && ent->r.ownerNum < MAX_CLIENTS &&
+	     level.arenas[level.clients[ent->r.ownerNum].ps.persistant[PERS_ARENA]].paused ) {
+		ent->nextthink += level.time - level.previousTime;
+		ent->s.pos.trTime += level.time - level.previousTime;
+		trap_LinkEntity( ent );
+		G_RunThink( ent );
+		return;
+	}
 
 	// get current position
 	BG_EvaluateTrajectory( &ent->s.pos, level.time, origin );
 
-	// if this missile bounced off an invulnerability sphere
-	if ( ent->target_ent ) {
-		passent = ent->target_ent->s.number;
-	} else {
-		// ignore interactions with the missile owner
-		passent = ent->r.ownerNum;
-	}
 	// trace a line from the previous position to the current position
-	trap_Trace( &tr, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, origin, passent, ent->clipmask );
+	trap_Trace( &tr, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, origin, ent->r.ownerNum, ent->clipmask );
 
-	if ( tr.startsolid || tr.allsolid ) {
-		// make sure the tr.entityNum is set to the entity we're stuck in
-		trap_Trace( &tr, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, ent->r.currentOrigin, passent, ent->clipmask );
-		tr.fraction = 0;
-	}
-	else {
-		VectorCopy( tr.endpos, ent->r.currentOrigin );
+	// save movement direction
+	VectorSubtract( origin, ent->r.currentOrigin, dir );
+	VectorNormalize( dir );
+
+	// update position based on trace
+	VectorCopy( tr.endpos, ent->r.currentOrigin );
+
+	if ( tr.startsolid ) {
+		tr.fraction = 0.0f;
 	}
 
 	trap_LinkEntity( ent );
 
-	if ( tr.fraction != 1 ) {
+	if ( tr.fraction != 1.0f ) {
 		// never explode or bounce on sky
 		if ( tr.surfaceFlags & SURF_NOIMPACT ) {
 			// If grapple, reset owner
-			if (ent->parent && ent->parent->client && ent->parent->client->hook == ent) {
+			if (ent->parent && ent->parent->client->hook == ent) {
 				ent->parent->client->hook = NULL;
 			}
 			G_FreeEntity( ent );
 			return;
 		}
-		G_MissileImpact( ent, &tr );
+		G_MissileImpact( ent, &tr, dir );
 		if ( ent->s.eType != ET_MISSILE ) {
 			return;		// exploded
 		}
