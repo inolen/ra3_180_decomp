@@ -31,60 +31,81 @@ DeathmatchScoreboardMessage
 ==================
 */
 void DeathmatchScoreboardMessage( gentity_t *ent ) {
-	char		entry[1024];
-	char		string[1400];
-	int			stringlength;
-	int			i, j;
-	gclient_t	*cl;
-	int			numSorted, scoreFlags, accuracy, perfect;
+	char entry[1024];
+	char string[1400];
+	int stringLength;
+	int i;
+	int n;
+	int scoreCount;
+	int scoreIndex;
+	gclient_t *cl;
+	int numSorted;
+	int unknown;
+	int arenaNum;
+	int ping;
+	int top;
+	int j;
 
 	// send the latest information on all clients
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
 	string[0] = 0;
-	stringlength = 0;
-	scoreFlags = 0;
+	stringLength = 0;
+
+	unknown = 0;
+	(void)unknown;
 
 	numSorted = level.numConnectedClients;
-	
-	for (i=0 ; i < numSorted ; i++) {
-		int		ping;
 
-		cl = &level.clients[level.sortedClients[i]];
-
-		if ( cl->pers.connected == CON_CONNECTING ) {
-			ping = -1;
-		} else {
-			ping = cl->ps.ping < 999 ? cl->ps.ping : 999;
-		}
-
-		if( cl->accuracy_shots ) {
-			accuracy = cl->accuracy_hits * 100 / cl->accuracy_shots;
-		}
-		else {
-			accuracy = 0;
-		}
-		perfect = ( cl->ps.persistant[PERS_RANK] == 0 && cl->ps.persistant[PERS_KILLED] == 0 ) ? 1 : 0;
-
-		Com_sprintf (entry, sizeof(entry),
-			" %i %i %i %i %i %i %i %i %i %i %i %i %i %i", level.sortedClients[i],
-			cl->ps.persistant[PERS_SCORE], ping, (level.time - cl->pers.enterTime)/60000,
-			scoreFlags, g_entities[level.sortedClients[i]].s.powerups, accuracy, 
-			cl->ps.persistant[PERS_IMPRESSIVE_COUNT],
-			cl->ps.persistant[PERS_EXCELLENT_COUNT],
-			cl->ps.persistant[PERS_GAUNTLET_FRAG_COUNT], 
-			cl->ps.persistant[PERS_ACCURACY_COUNT], 
-			cl->ps.persistant[PERS_HOLYSHIT_COUNT], 
-			perfect,
-			0);
-		j = strlen(entry);
-		if (stringlength + j > 1024)
-			break;
-		strcpy (string + stringlength, entry);
-		stringlength += j;
+	if (numSorted > 32) {
+		numSorted = 32;
 	}
 
-	trap_SendServerCommand( ent-g_entities, va("scores %i %i %i%s", i, 
-		level.teamScores[TEAM_RED], level.teamScores[TEAM_BLUE],
-		string ) );
+	i = 0;
+	scoreCount = 0;
+	scoreIndex = 0;
+
+	/* FIXME having both i and scoreIndex is unnecessary */
+	while ( scoreIndex < numSorted ) {
+		top = 0;
+
+		cl = &level.clients[level.sortedClients[i]];
+		scoreIndex++;
+
+		if ( cl->ps.persistant[PERS_ARENA] == arenaNum ) {
+			scoreCount++;
+
+			if ( cl->pers.connected == CON_CONNECTING ) {
+				ping = -1;
+			} else {
+				ping = cl->ps.ping < 999 ? cl->ps.ping : 999;
+			}
+
+			for (j = WP_NUM_WEAPONS - 1; j >= 0; j--) {
+				top <<= 1;
+				top |= cl->pers.weaponRank[j] == 0;
+			}
+
+			Com_sprintf( entry, sizeof( entry ), " %i %i %i %i %i %i %i", level.sortedClients[i],
+						 cl->ps.persistant[PERS_SCORE], ping, ( level.time - cl->pers.enterTime ) / 60000, cl->pers.pl,
+						 cl->pers.damage, top );
+			n = strlen(entry);
+
+			if (stringLength + n > 1024) {
+				break;
+			}
+
+			strcpy (string + stringLength, entry);
+			stringLength += n;
+		}
+
+		i++;
+	}
+
+	update_team_scores( ent->client->ps.persistant[PERS_ARENA] );
+
+	trap_SendServerCommand( ent - g_entities, va( "scores %i %i %i%s", scoreCount, level.teamScores[TEAM_RED],
+	                                              level.teamScores[TEAM_BLUE], string ) );
 }
 
 
