@@ -491,12 +491,25 @@ gentity_t *fire_grenade (gentity_t *self, vec3_t start, vec3_t dir, int thinkDel
 	bolt->s.eType = ET_MISSILE;
 	bolt->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	bolt->s.weapon = WP_GRENADE_LAUNCHER;
-	bolt->s.eFlags = bounceHalf ? EF_BOUNCE_HALF : 0;
+	if ( bounceHalf ) {
+		bolt->s.eFlags = EF_BOUNCE_HALF;
+	} else {
+		bolt->s.eFlags = 0;
+	}
 	bolt->r.ownerNum = self->s.number;
+	bolt->s.otherEntityNum = self->s.number;
 	bolt->parent = self;
-	bolt->damage = 100;
-	bolt->splashDamage = 100;
-	bolt->splashRadius = 150;
+
+	if (self->client && level.arenas[self->client->ps.persistant[PERS_ARENA]].settings.excessive) {
+		bolt->damage = 1000;
+		bolt->splashDamage = 200;
+		bolt->splashRadius = 200;
+	} else {
+		bolt->damage = level.missileInfo[WP_GRENADE_LAUNCHER].damage;
+		bolt->splashDamage = level.missileInfo[WP_GRENADE_LAUNCHER].splashDamage;
+		bolt->splashRadius = level.missileInfo[WP_GRENADE_LAUNCHER].splashRadius;
+	}
+
 	bolt->methodOfDeath = MOD_GRENADE;
 	bolt->splashMethodOfDeath = MOD_GRENADE_SPLASH;
 	bolt->clipmask = MASK_SHOT;
