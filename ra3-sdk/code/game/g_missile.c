@@ -80,12 +80,28 @@ void G_ExplodeMissile( gentity_t *ent ) {
 
 	ent->freeAfterEvent = qtrue;
 
-	// splash damage
-	if ( ent->splashDamage ) {
-		if( G_RadiusDamage( ent->r.currentOrigin, ent->parent, ent->splashDamage, ent->splashRadius, ent
-			, ent->splashMethodOfDeath ) ) {
-			g_entities[ent->r.ownerNum].client->accuracy_hits++;
+	if ( !ent->splashDamage ) {
+		return;
+	}
+
+	if ( G_RadiusDamage( ent->r.currentOrigin, ent->parent, ent->splashDamage, ent->splashRadius, ent,
+	                     ent->splashMethodOfDeath ) ) {
+		g_entities[ent->r.ownerNum].client->accuracy_hits++;
+
+		if ( ent->s.weapon == WP_ROCKET_LAUNCHER ) {
+			G_SetStat( &g_entities[ent->r.ownerNum], TS_RLSPLASH, 1 );
+		} else if ( ent->s.weapon == WP_GRENADE_LAUNCHER ) {
+			G_SetStat( &g_entities[ent->r.ownerNum], TS_GLSPLASH, 1 );
 		}
+	}
+
+	switch ( ent->s.weapon ) {
+	case WP_ROCKET_LAUNCHER:
+		G_UpdateRanks( &g_entities[ent->r.ownerNum], TS_RLSHOT );
+		break;
+	case WP_GRENADE_LAUNCHER:
+		G_UpdateRanks( &g_entities[ent->r.ownerNum], TS_GLSHOT );
+		break;
 	}
 
 	trap_LinkEntity( ent );
