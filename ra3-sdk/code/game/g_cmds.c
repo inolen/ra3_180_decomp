@@ -312,14 +312,6 @@ void Cmd_Give_f (gentity_t *ent)
 		ent->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
 		return;
 	}
-	if (Q_stricmp(name, "defend") == 0) {
-		ent->client->ps.persistant[PERS_ACCURACY_COUNT]++;
-		return;
-	}
-	if (Q_stricmp(name, "assist") == 0) {
-		ent->client->ps.persistant[PERS_HOLYSHIT_COUNT]++;
-		return;
-	}
 
 	// spawn a specific item right on the player
 	if ( !give_all ) {
