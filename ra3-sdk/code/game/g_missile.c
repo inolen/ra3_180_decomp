@@ -628,6 +628,7 @@ fire_grapple
 */
 gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 	gentity_t	*hook;
+	int startTime;
 
 	VectorNormalize (dir);
 
@@ -643,9 +644,16 @@ gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 	hook->clipmask = MASK_SHOT;
 	hook->parent = self;
 	hook->target_ent = NULL;
+	hook->s.otherEntityNum = self->s.number;
 
+	if (self->client) {
+		startTime = self->client->pers.cmd.serverTime + MISSILE_PRESTEP_TIME;
+	} else {
+		startTime = level.time - MISSILE_PRESTEP_TIME;
+	}
+
+	hook->s.pos.trTime = startTime;
 	hook->s.pos.trType = TR_LINEAR;
-	hook->s.pos.trTime = level.time - MISSILE_PRESTEP_TIME;		// move a bit on the very first frame
 	hook->s.otherEntityNum = self->s.number; // use to match beam in client
 	VectorCopy( start, hook->s.pos.trBase );
 	VectorScale( dir, 800, hook->s.pos.trDelta );
