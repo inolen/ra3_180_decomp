@@ -442,10 +442,19 @@ gentity_t *fire_plasma (gentity_t *self, vec3_t start, vec3_t dir) {
 	bolt->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	bolt->s.weapon = WP_PLASMAGUN;
 	bolt->r.ownerNum = self->s.number;
+	bolt->s.otherEntityNum = self->s.number;
 	bolt->parent = self;
-	bolt->damage = 20;
-	bolt->splashDamage = 15;
-	bolt->splashRadius = 20;
+
+	if (self->client && level.arenas[self->client->ps.persistant[PERS_ARENA]].settings.excessive) {
+		bolt->damage = 60;
+		bolt->splashDamage = 60;
+		bolt->splashRadius = 30;
+	} else {
+		bolt->damage = level.missileInfo[WP_PLASMAGUN].damage;
+		bolt->splashDamage = level.missileInfo[WP_PLASMAGUN].splashDamage;
+		bolt->splashRadius = level.missileInfo[WP_PLASMAGUN].splashRadius;
+	}
+
 	bolt->methodOfDeath = MOD_PLASMA;
 	bolt->splashMethodOfDeath = MOD_PLASMA_SPLASH;
 	bolt->clipmask = MASK_SHOT;
