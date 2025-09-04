@@ -638,45 +638,6 @@ Cmd_Follow_f
 =================
 */
 void Cmd_Follow_f( gentity_t *ent ) {
-	int		i;
-	char	arg[MAX_TOKEN_CHARS];
-
-	if ( trap_Argc() != 2 ) {
-		if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
-			StopFollowing( ent );
-		}
-		return;
-	}
-
-	trap_Argv( 1, arg, sizeof( arg ) );
-	i = ClientNumberFromString( ent, arg );
-	if ( i == -1 ) {
-		return;
-	}
-
-	// can't follow self
-	if ( &level.clients[ i ] == ent->client ) {
-		return;
-	}
-
-	// can't follow another spectator
-	if ( level.clients[ i ].sess.sessionTeam == TEAM_SPECTATOR ) {
-		return;
-	}
-
-	// if they are playing a tournement game, count as a loss
-	if ( (g_gametype.integer == GT_TOURNAMENT )
-		&& ent->client->sess.sessionTeam == TEAM_FREE ) {
-		ent->client->sess.losses++;
-	}
-
-	// first set them to spectator
-	if ( ent->client->sess.sessionTeam != TEAM_SPECTATOR ) {
-		SetTeam( ent, "spectator" );
-	}
-
-	ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
-	ent->client->sess.spectatorClient = i;
 }
 
 /*
@@ -685,51 +646,6 @@ Cmd_FollowCycle_f
 =================
 */
 void Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
-	int		clientnum;
-	int		original;
-
-	// if they are playing a tournement game, count as a loss
-	if ( (g_gametype.integer == GT_TOURNAMENT )
-		&& ent->client->sess.sessionTeam == TEAM_FREE ) {
-		ent->client->sess.losses++;
-	}
-	// first set them to spectator
-	if ( ent->client->sess.spectatorState == SPECTATOR_NOT ) {
-		SetTeam( ent, "spectator" );
-	}
-
-	if ( dir != 1 && dir != -1 ) {
-		G_Error( "Cmd_FollowCycle_f: bad dir %i", dir );
-	}
-
-	clientnum = ent->client->sess.spectatorClient;
-	original = clientnum;
-	do {
-		clientnum += dir;
-		if ( clientnum >= level.maxclients ) {
-			clientnum = 0;
-		}
-		if ( clientnum < 0 ) {
-			clientnum = level.maxclients - 1;
-		}
-
-		// can only follow connected clients
-		if ( level.clients[ clientnum ].pers.connected != CON_CONNECTED ) {
-			continue;
-		}
-
-		// can't follow another spectator
-		if ( level.clients[ clientnum ].sess.sessionTeam == TEAM_SPECTATOR ) {
-			continue;
-		}
-
-		// this is good, we can use it
-		ent->client->sess.spectatorClient = clientnum;
-		ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
-		return;
-	} while ( clientnum != original );
-
-	// leave it where it was
 }
 
 
