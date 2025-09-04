@@ -535,22 +535,36 @@ fire_bfg
 =================
 */
 gentity_t *fire_bfg (gentity_t *self, vec3_t start, vec3_t dir) {
-	gentity_t	*bolt;
+	gentity_t *bolt;
+	qboolean excessive;
+
+	excessive = self->client && level.arenas[self->client->ps.persistant[PERS_ARENA]].settings.excessive;
 
 	VectorNormalize (dir);
 
 	bolt = G_Spawn();
 	bolt->classname = "bfg";
-	bolt->nextthink = level.time + 10000;
+	if (excessive) {
+		bolt->nextthink = level.time + 30000;
+	} else {
+		bolt->nextthink = level.time + 10000;
+	}
 	bolt->think = G_ExplodeMissile;
 	bolt->s.eType = ET_MISSILE;
 	bolt->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	bolt->s.weapon = WP_BFG;
 	bolt->r.ownerNum = self->s.number;
+	bolt->s.otherEntityNum = self->s.number;
 	bolt->parent = self;
-	bolt->damage = 100;
-	bolt->splashDamage = 100;
-	bolt->splashRadius = 120;
+
+	if (excessive) {
+		bolt->damage = 125;
+	} else {
+		bolt->damage = level.missileInfo[WP_BFG].damage;
+		bolt->splashDamage = level.missileInfo[WP_BFG].splashDamage;
+		bolt->splashRadius = level.missileInfo[WP_BFG].splashRadius;
+	}
+
 	bolt->methodOfDeath = MOD_BFG;
 	bolt->splashMethodOfDeath = MOD_BFG_SPLASH;
 	bolt->clipmask = MASK_SHOT;
