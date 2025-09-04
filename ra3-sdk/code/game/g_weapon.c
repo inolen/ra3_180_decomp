@@ -104,7 +104,12 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 		s_quadFactor = 1;
 	}
 
-	damage = 50 * s_quadFactor;
+	if (level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.excessive) {
+		damage = 750 * s_quadFactor;
+	} else {
+		damage = 50 * s_quadFactor;
+	}
+
 	G_Damage( traceEnt, ent, ent, forward, tr.endpos,
 		damage, 0, MOD_GAUNTLET );
 
