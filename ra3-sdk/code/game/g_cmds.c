@@ -830,6 +830,62 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, char *chatText ) {
 	}
 }
 
+/*
+==================
+Cmd_Ignore_f
+==================
+*/
+void Cmd_Ignore_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+	int clientNum;
+	int i;
+	int numIgnored;
+
+	numIgnored = 0;
+
+	if ( trap_Argc() < 2 ) {
+		trap_SendServerCommand( ent - g_entities,
+		                        "print \"Usage: ignore <client number>. You are currently ignoring:\n\"" );
+
+		for ( i = 0; i < 64; i++ ) {
+			if ( level.clients[i].pers.connected != CON_CONNECTED ) {
+				continue;
+			}
+
+			if ( level.clients[i].pers.ignore[ent - g_entities] == 1 ) {
+				trap_SendServerCommand( ent - g_entities,
+				                        va( "print \"  %d: %s\n\"", i, g_entities[i].client->pers.netname ) );
+				numIgnored++;
+			}
+		}
+
+		if ( !numIgnored ) {
+			trap_SendServerCommand( ent - g_entities, "print \"  None\n\"" );
+		}
+
+		return;
+	}
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+	clientNum = atoi( arg );
+
+	/* FIXME should be clientNum >= MAX_CLIENTS */
+	if ( clientNum < 0 || clientNum > MAX_CLIENTS || !g_entities[clientNum].inuse ||
+	     level.clients[clientNum].pers.connected != CON_CONNECTED ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid player\n\"" );
+		return;
+	}
+
+	level.clients[clientNum].pers.ignore[ent - g_entities] ^= 1;
+
+	if ( level.clients[clientNum].pers.ignore[ent - g_entities] ) {
+		trap_SendServerCommand( ent - g_entities,
+		                        va( "print \"Ignoring %s\n\"", level.clients[clientNum].pers.netname ) );
+	} else {
+		trap_SendServerCommand( ent - g_entities,
+		                        va( "print \"No longer ignoring %s\n\"", level.clients[clientNum].pers.netname ) );
+	}
+}
 
 /*
 ==================
