@@ -654,33 +654,46 @@ void Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 G_Say
 ==================
 */
-
 static void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color, const char *name, const char *message ) {
-	if (!other) {
-		return;
-	}
-	if (!other->inuse) {
-		return;
-	}
-	if (!other->client) {
-		return;
-	}
-	if ( other->client->pers.connected != CON_CONNECTED ) {
-		return;
-	}
-	if ( mode == SAY_TEAM  && !OnSameTeam(ent, other) ) {
-		return;
-	}
-	// no chatting to players in tournements
-	if ( (g_gametype.integer == GT_TOURNAMENT )
-		&& other->client->sess.sessionTeam == TEAM_FREE
-		&& ent->client->sess.sessionTeam != TEAM_FREE ) {
+	if ( !other ) {
 		return;
 	}
 
-	trap_SendServerCommand( other-g_entities, va("%s \"%s%c%c%s\"", 
-		mode == SAY_TEAM ? "tchat" : "chat",
-		name, Q_COLOR_ESCAPE, color, message));
+	if ( !other->inuse ) {
+		return;
+	}
+
+	if ( !other->client ) {
+		return;
+	}
+
+	if ( mode == SAY_TEAM ) {
+		if ( level.teams[ent->client->ps.persistant[PERS_TEAM]].invites[other - g_entities] != INVITE_COACH &&
+		     ( !OnSameTeam( ent, other ) || ent->client->sess.sessionTeam != other->client->sess.sessionTeam ) ) {
+			return;
+		}
+	}
+
+	if ( mode == SAY_COACH ) {
+		if ( level.teams[other->client->ps.persistant[PERS_TEAM]].invites[ent - g_entities] != INVITE_COACH && ent != other ) {
+			return;
+		}
+	}
+
+	if ( mode == SAY_ARENA ) {
+		if ( ent->client->ps.persistant[PERS_ARENA] != other->client->ps.persistant[PERS_ARENA] ) {
+			return;
+		}
+	}
+
+	if ( g_gametype.integer == GT_TOURNAMENT && other->client->sess.sessionTeam == TEAM_FREE &&
+	     ent->client->sess.sessionTeam != TEAM_FREE ) {
+		return;
+	}
+
+	trap_SendServerCommand( other - g_entities,
+	                        va( "%s %d \"%s%c%c%s\"", mode == SAY_TEAM || mode == SAY_COACH ? "tchat" : "chat",
+	                            ent - g_entities, name, '^', color, message ) );
 }
 
 #define EC		"\x19"
