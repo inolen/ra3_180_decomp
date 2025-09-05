@@ -846,12 +846,12 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 	char		location[64];
 
 	if ( g_gametype.integer < GT_TEAM && mode == SAY_TEAM ) {
-		mode = SAY_ALL;
+		mode = SAY_WORLD;
 	}
 
 	switch ( mode ) {
 	default:
-	case SAY_ALL:
+	case SAY_WORLD:
 		G_LogPrintf( "say: %s: %s\n", ent->client->pers.netname, chatText );
 		Com_sprintf (name, sizeof(name), "%s%c%c"EC": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
 		color = COLOR_GREEN;
@@ -1001,7 +1001,7 @@ void G_Voice( gentity_t *ent, gentity_t *target, int mode, const char *id, qbool
 	gentity_t	*other;
 
 	if ( g_gametype.integer < GT_TEAM && mode == SAY_TEAM ) {
-		mode = SAY_ALL;
+		mode = SAY_WORLD;
 	}
 
 	if ( target ) {
@@ -1152,7 +1152,7 @@ static void Cmd_VoiceTaunt_f( gentity_t *ent ) {
 	}
 
 	// just say something
-	G_Voice( ent, NULL, SAY_ALL, VOICECHAT_TAUNT, qfalse );
+	G_Voice( ent, NULL, SAY_WORLD, VOICECHAT_TAUNT, qfalse );
 }
 
 
@@ -1608,7 +1608,7 @@ void ClientCommand( int clientNum ) {
 	trap_Argv( 0, cmd, sizeof( cmd ) );
 
 	if (Q_stricmp (cmd, "say") == 0) {
-		Cmd_Say_f (ent, SAY_ALL, qfalse);
+		Cmd_Say_f (ent, SAY_WORLD, qfalse);
 		return;
 	}
 	if (Q_stricmp (cmd, "say_team") == 0) {
@@ -1620,7 +1620,7 @@ void ClientCommand( int clientNum ) {
 		return;
 	}
 	if (Q_stricmp (cmd, "vsay") == 0) {
-		Cmd_Voice_f (ent, SAY_ALL, qfalse, qfalse);
+		Cmd_Voice_f (ent, SAY_WORLD, qfalse, qfalse);
 		return;
 	}
 	if (Q_stricmp (cmd, "vsay_team") == 0) {
@@ -1632,7 +1632,7 @@ void ClientCommand( int clientNum ) {
 		return;
 	}
 	if (Q_stricmp (cmd, "vosay") == 0) {
-		Cmd_Voice_f (ent, SAY_ALL, qfalse, qtrue);
+		Cmd_Voice_f (ent, SAY_WORLD, qfalse, qtrue);
 		return;
 	}
 	if (Q_stricmp (cmd, "vosay_team") == 0) {

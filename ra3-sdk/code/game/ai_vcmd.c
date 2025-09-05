@@ -467,7 +467,7 @@ int BotVoiceChatCommand(bot_state_t *bs, int mode, char *voiceChat) {
 		return qfalse;
 	}
 
-	if ( mode == SAY_ALL ) {
+	if ( mode == SAY_WORLD ) {
 		return qfalse;	// don't do anything with voice chats to everyone
 	}
 
