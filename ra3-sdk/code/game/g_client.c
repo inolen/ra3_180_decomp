@@ -590,8 +590,116 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 UpdateDBID
 ===========
 */
-int UpdateDBID(gclient_t *client,char *userinfo) {
-	return 0;
+int UpdateDBID( gclient_t *client, char *userinfo ) {
+	char guid[32];
+	char buf[2048];
+	int count;
+	int i;
+	int found;
+	char *s;
+	int id;
+	char *err;
+	int rows;
+	int cols;
+	char **res;
+	char *q;
+	int n;
+	char ips[10][32];
+
+	count = 0;
+	found = 0;
+	s = NULL;
+	id = 0;
+	err = NULL;
+	rows = -1;
+	cols = -1;
+	q = NULL;
+
+	if ( !userinfo || !client ) {
+		return 0;
+	}
+
+	s = Info_ValueForKey( userinfo, "cl_guid" );
+	if ( !*s ) {
+		return 0;
+	}
+	Q_strncpyz( guid, s, sizeof( guid ) );
+
+	q = sqlite3_mprintf( "SELECT ID,IPAddresses,Password FROM %s WHERE GUID='%s'", tblNames[TBL_PLAYERS], guid );
+	if ( sqlite3_get_table( level.db, q, &res, &rows, &cols, &err ) ) {
+		G_LogPrintf( "<DB> Query error: %s\n", err );
+		sqlite3_free( q );
+		return 0;
+	}
+	sqlite3_free( q );
+
+	if ( rows > 0 ) {
+		id = atoi( res[cols] );
+
+		if ( res[cols + 2] ) {
+			/* FIXME this memcpy / strcpy should use the length of client->pers.password */
+			n = strlen( res[cols + 2] );
+			memcpy( client->pers.password, res[cols + 2], n );
+		}
+
+		memset( ips, 0, sizeof( ips ) );
+		memset( buf, 0, sizeof( buf ) );
+		strcpy( buf, res[cols + 1] );
+
+		count = atoi( Info_ValueForKey( buf, "n" ) );
+		s = Info_ValueForKey( userinfo, "ip" );
+
+		for ( i = 0; i < count; i++ ) {
+			strcpy( ips[i], Info_ValueForKey( buf, va( "ip%d", i ) ) );
+
+			if ( !strcmp( ips[i], s ) ) {
+				found = 1;
+			}
+		}
+
+		if ( !found ) {
+			for ( i = count - 2; i >= 0; i-- ) {
+				strcpy( ips[i + 1], ips[i] );
+			}
+			strcpy( ips[0], s );
+
+			/* FIXME count comparison should be against 10 */
+			sprintf( buf,
+			         "n\\%d\\ip0\\%s\\ip1\\%s\\ip2\\%s\\ip3\\%s\\ip4\\%s\\ip5\\%s\\ip6\\%s\\ip7\\%s\\ip8\\%s\\ip9\\%s",
+			         ( count + 1 ) > 9 ? 9 : ( count + 1 ), ips[0], ips[1], ips[2], ips[3], ips[4], ips[5],
+			         ips[6], ips[7], ips[8], ips[9] );
+		}
+
+		q = sqlite3_mprintf( "UPDATE %s SET Connects=Connects+1,IPAddresses='%s' WHERE ID=%d", tblNames[TBL_PLAYERS],
+		                     buf, id );
+		if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+			sqlite3_free_table( res );
+			sqlite3_free( q );
+			return 0;
+		}
+		sqlite3_free( q );
+	} else {
+		sprintf( buf, "n\\%d\\ip0\\%s\\ip1\\\\ip2\\\\ip3\\\\ip4\\\\ip5\\\\ip6\\\\ip7\\\\ip8\\\\ip9\\", 1,
+		         Info_ValueForKey( userinfo, "ip" ) );
+		q = sqlite3_mprintf(
+			"INSERT INTO %s (Name, GUID, Connects, IPAddresses, Aliases, Playtime) VALUES(\'%q\', \'%s\', 1, \'%q\', "
+			"\'n\\0\\a0\\\\a1\\\\a2\\\\a3\\\\a4\\\\a5\\\\a6\\\\a7\\\\a8\\\\a9\\\', 0)",
+			tblNames[TBL_PLAYERS], client->pers.netname, guid, buf );
+		if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+			sqlite3_free_table( res );
+			sqlite3_free( q );
+			return 0;
+		}
+		sqlite3_free( q );
+
+		id = sqlite3_last_insert_rowid( level.db );
+	}
+
+	sqlite3_free_table( res );
+
+	return id;
 }
 
 /*
