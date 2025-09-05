@@ -999,14 +999,17 @@ and on transition between teams, but doesn't happen on respawns
 ============
 */
 void ClientBegin( int clientNum ) {
-	gentity_t	*ent;
-	gclient_t	*client;
-	gentity_t	*tent;
-	int			flags;
+	char userinfo[MAX_INFO_STRING];
+	gentity_t *ent;
+	gclient_t *client;
+	gentity_t *tent;
+	int flags;
 
 	ent = g_entities + clientNum;
-
 	client = level.clients + clientNum;
+
+	/* FIXME unused */
+	(void)tent;
 
 	if ( ent->r.linked ) {
 		trap_UnlinkEntity( ent );
@@ -1019,6 +1022,7 @@ void ClientBegin( int clientNum ) {
 	client->pers.connected = CON_CONNECTED;
 	client->pers.enterTime = level.time;
 	client->pers.teamState.state = TEAM_BEGIN;
+	client->pers.votesRemaining = votetries_setting;
 
 	// save eflags around this, because changing teams will
 	// cause this to happen with a valid entity, and we
@@ -1029,22 +1033,21 @@ void ClientBegin( int clientNum ) {
 	memset( &client->ps, 0, sizeof( client->ps ) );
 	client->ps.eFlags = flags;
 
+	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
+
+	if ( ( ent->r.svFlags & SVF_BOT ) ) {
+		move_to_arena_request( ent, atoi( Info_ValueForKey( userinfo, "a" ) ) );
+	}
+
 	// locate ent at a spawn point
 	ClientSpawn( ent );
 
-	if ( client->sess.sessionTeam != TEAM_SPECTATOR ) {
-		// send event
-		tent = G_TempEntity( ent->client->ps.origin, EV_PLAYER_TELEPORT_IN );
-		tent->s.clientNum = ent->s.clientNum;
-
-		if ( g_gametype.integer != GT_TOURNAMENT  ) {
-			trap_SendServerCommand( -1, va("print \"%s" S_COLOR_WHITE " entered the game\n\"", client->pers.netname) );
-		}
-	}
-	G_LogPrintf( "ClientBegin: %i\n", clientNum );
+	G_LogPrintf( "ClientBegin: %i %s (%s)\n", clientNum, ent->client->pers.netname, Info_ValueForKey( userinfo, "ip" ) );
 
 	// count current clients and rank for scoreboard
 	CalculateRanks();
+
+	trap_SendServerCommand( ent - g_entities, va( "aarecord %d", 1 ) );
 }
 
 /*
