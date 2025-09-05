@@ -1073,11 +1073,17 @@ static void Cmd_Tell_f( gentity_t *ent ) {
 
 	G_LogPrintf( "tell: %s to %s: %s\n", ent->client->pers.netname, target->client->pers.netname, p );
 	G_Say( ent, target, SAY_TELL, p );
+
+	/* FIXME this seems like a bugfix that got accidentally removed */
+#if 0
 	// don't tell to the player self if it was already directed to this player
 	// also don't send the chat back to a bot
 	if ( ent != target && !(ent->r.svFlags & SVF_BOT)) {
+#endif
 		G_Say( ent, ent, SAY_TELL, p );
+#if 0
 	}
+#endif
 }
 
 
