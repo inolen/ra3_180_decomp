@@ -893,22 +893,154 @@ Cmd_Say_f
 ==================
 */
 static void Cmd_Say_f( gentity_t *ent, int mode, qboolean arg0 ) {
-	char		*p;
+	char location[64];
+	char text[MAX_TOKEN_CHARS];
+	char color[2];
+	char *p;
+	int i;
+	int argLen;
+	int textLen;
+	int n;
+	int arenaNum;
 
-	if ( trap_Argc () < 2 && !arg0 ) {
+	textLen = 0;
+
+	if ( level.teams[ent->client->ps.persistant[PERS_TEAM]].muted && mode != SAY_TEAM &&
+	     ent != level.teams[ent->client->ps.persistant[PERS_TEAM]].captain ) {
+		trap_SendServerCommand( ent - g_entities,
+		                        "print \"The team captain has muted the team. You can only say_team.\n\"" );
 		return;
 	}
 
-	if (arg0)
-	{
-		p = ConcatArgs( 0 );
+	if ( trap_Argc() < 2 && !arg0 ) {
+		return;
 	}
-	else
-	{
+
+	if ( arg0 ) {
+		p = ConcatArgs( 0 );
+	} else {
 		p = ConcatArgs( 1 );
 	}
 
-	G_Say( ent, NULL, mode, p );
+	argLen = strlen( p );
+
+	if ( mode == SAY_TEAM ) {
+		arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+		memcpy( color, S_COLOR_CYAN, 2 );
+
+		if ( level.arenas[arenaNum].settings.type == AT_CLANARENA && level.arenas[arenaNum].settings.competitionmode ) {
+			if ( ent->client->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) {
+				if ( G_IsCoaching( ent ) >= 0 ) {
+					mode = SAY_COACH;
+				}
+			}
+		}
+
+		for ( i = 0; i < argLen && i < MAX_TOKEN_CHARS; i++ ) {
+			if ( p[i] == '\\' ) {
+				switch ( p[++i] ) {
+				case 'g':
+					if ( ent->client->pers.lastDamage.targetNum != -1 ) {
+						n = strlen( level.clients[ent->client->pers.lastDamage.targetNum].pers.netname );
+
+						if ( textLen + n + 2 < MAX_TOKEN_CHARS ) {
+							memcpy( text + textLen, level.clients[ent->client->pers.lastDamage.targetNum].pers.netname,
+							        n );
+							textLen += n;
+							memcpy( text + textLen, color, 2 );
+							textLen += 2;
+						}
+					} else {
+						memcpy( text + textLen, "N/A", 3 );
+						textLen += 3;
+					}
+					break;
+
+				case 't':
+					if ( ent->client->pers.lastDamage.attackerNum != -1 ) {
+						n = strlen( level.clients[ent->client->pers.lastDamage.attackerNum].pers.netname );
+
+						if ( textLen + n + 2 < MAX_TOKEN_CHARS ) {
+							memcpy( text + textLen, level.clients[ent->client->pers.lastDamage.attackerNum].pers.netname,
+							        n );
+							textLen += n;
+							memcpy( text + textLen, color, 2 );
+							textLen += 2;
+						}
+					} else {
+						memcpy( text + textLen, "N/A", 3 );
+						textLen += 3;
+					}
+					break;
+
+				case 'k':
+					if ( ent->client->pers.lastDamage.victimNum != -1 ) {
+						n = strlen( level.clients[ent->client->pers.lastDamage.victimNum].pers.netname );
+
+						if ( textLen + n + 2 < MAX_TOKEN_CHARS ) {
+							memcpy( text + textLen, level.clients[ent->client->pers.lastDamage.victimNum].pers.netname,
+							        n );
+							textLen += n;
+							memcpy( text + textLen, color, 2 );
+							textLen += 2;
+						}
+					} else {
+						memcpy( text + textLen, "N/A", 3 );
+						textLen += 3;
+					}
+					break;
+
+				case 'l':
+					if ( Team_GetLocationMsg( ent, location, sizeof( location ) ) ) {
+						n = strlen( location );
+
+						if ( textLen + n + 2 < MAX_TOKEN_CHARS ) {
+							memcpy( text + textLen, location, n );
+							textLen += n;
+							memcpy( text + textLen, color, 2 );
+							textLen += 2;
+						}
+					} else {
+						memcpy( text + textLen, "N/A", 3 );
+						textLen += 3;
+					}
+					break;
+
+				case 'p':
+					if ( Target_GetLocation( ent, location, sizeof( location ) ) ) {
+						n = strlen( location );
+
+						if ( textLen + n + 2 < MAX_TOKEN_CHARS ) {
+							memcpy( text + textLen, location, n );
+							textLen += n;
+							memcpy( text + textLen, color, 2 );
+							textLen += 2;
+						}
+					} else {
+						memcpy( text + textLen, "N/A", 3 );
+						textLen += 3;
+					}
+					break;
+
+				default:
+					text[textLen++] = '\\';
+					text[textLen++] = p[i];
+					break;
+				}
+
+				i++;
+			}
+
+			text[textLen++] = p[i];
+		}
+
+		text[textLen] = 0;
+	} else {
+		Q_strncpyz( text, p, MAX_SAY_TEXT );
+	}
+
+	G_Say( ent, NULL, mode, text );
 }
 
 /*
