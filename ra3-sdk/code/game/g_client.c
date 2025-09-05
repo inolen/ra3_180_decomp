@@ -861,13 +861,25 @@ restarts.
 ============
 */
 char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
-	char		*value;
-//	char		*areabits;
-	gclient_t	*client;
-	char		userinfo[MAX_INFO_STRING];
-	gentity_t	*ent;
+	char ip[32];
+	char userinfo[MAX_INFO_STRING];
+	char *value;
+	gclient_t *client;
+	gentity_t *ent;
+	char *reason;
+	int major;
+	int minor;
+	int patch;
+	int sessionKey;
+
+	major = -999;
+	minor = -999;
+	patch = -999;
 
 	ent = &g_entities[ clientNum ];
+
+	srand(level.time);
+	sessionKey = rand() % 2048;
 
 	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
 
@@ -876,13 +888,17 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
  	// recommanding PB based IP / GUID banning, the builtin system is pretty limited
  	// check to see if they are on the banned IP list
 	value = Info_ValueForKey (userinfo, "ip");
-	if ( G_FilterPacket( value ) ) {
-		return "You are banned from this server.";
+	reason = G_FilterPacket( value );
+
+	if (*reason) {
+		return reason;
 	}
 
-  // we don't check password for bots and local client
-  // NOTE: local client <-> "ip" "localhost"
-  //   this means this client is not running in our current process
+	Q_strncpyz( ip, value, sizeof( ip ) );
+
+	// we don't check password for bots and local client
+	// NOTE: local client <-> "ip" "localhost"
+	//   this means this client is not running in our current process
 	if ( !isBot && (strcmp(value, "localhost") != 0)) {
 		// check for a password
 		value = Info_ValueForKey (userinfo, "password");
@@ -892,14 +908,21 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 		}
 	}
 
+	if ( !isBot ) {
+		sscanf(Info_ValueForKey( userinfo, "cg_version" ), "%d.%d %d", &major, &minor, &patch );
+
+		if ( major != 1 || minor != 8 || patch != 0 ) {
+			return va( "Version mismatch C%d.%d%d/S%d.%d%d.", major, minor, patch, 1, 8, 0 );
+		}
+	}
+
 	// they can connect
 	ent->client = level.clients + clientNum;
 	client = ent->client;
 
-//	areabits = client->areabits;
-
 	memset( client, 0, sizeof(*client) );
 
+	client->pers.sessionKey = sessionKey;
 	client->pers.connected = CON_CONNECTING;
 
 	// read or initialize the session data
@@ -917,26 +940,25 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 	}
 
 	// get and distribute relevent paramters
-	G_LogPrintf( "ClientConnect: %i\n", clientNum );
 	ClientUserinfoChanged( clientNum );
+
+	G_LogPrintf( "ClientConnect: %i %s (%s)\n", clientNum, client->pers.netname, ip );
 
 	// don't do the "xxx connected" messages if they were caried over from previous level
 	if ( firstTime ) {
 		trap_SendServerCommand( -1, va("print \"%s" S_COLOR_WHITE " connected\n\"", client->pers.netname) );
 	}
 
-	if ( g_gametype.integer >= GT_TEAM &&
-		client->sess.sessionTeam != TEAM_SPECTATOR ) {
-		BroadcastTeamChange( client, -1 );
-	}
+	memset( &ent->client->pers.lastDamage, -1, sizeof( ent->client->pers.lastDamage ) );
+	memset( ent->client->pers.weaponRank, -1, sizeof( ent->client->pers.weaponRank ) );
+	memset( ent->client->pers.combatStats, 0, sizeof( ent->client->pers.combatStats ) );
+	ent->client->pers.killerStats.sent = 0;
+	ent->client->pers.killerStats.send = 0;
+	memset( ent->client->pers.password, 0, sizeof( ent->client->pers.password ) );
+	ent->client->pers.trackName = 0;
 
 	// count current clients and rank for scoreboard
 	CalculateRanks();
-
-	// for statistics
-//	client->areabits = areabits;
-//	if ( !client->areabits )
-//		client->areabits = G_Alloc( (trap_AAS_PointReachabilityAreaIndex( NULL ) + 7) / 8 );
 
 	return NULL;
 }

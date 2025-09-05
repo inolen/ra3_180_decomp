@@ -788,7 +788,7 @@ qboolean SpotWouldTelefrag( gentity_t *spot );
 //
 qboolean	ConsoleCommand( void );
 void G_ProcessIPBans(void);
-qboolean G_FilterPacket (char *from);
+char *G_FilterPacket (char *from);
 
 //
 // g_weapon.c
