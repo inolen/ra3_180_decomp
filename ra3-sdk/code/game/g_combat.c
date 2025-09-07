@@ -526,25 +526,37 @@ dflags		these flags are used to control how T_Damage works
 
 void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 			   vec3_t dir, vec3_t point, int damage, int dflags, int mod ) {
-	gclient_t	*client;
-	int			take;
-	int			save;
-	int			asave;
-	int			knockback;
-	int			max;
+	gclient_t *client;
+	int take;
+	int save;
+	int asave;
+	int knockback;
+	int max;
+	int excessive;
+	vec3_t vel;
+	float mass;
+	int t;
+	int i;
+	gentity_t *item;
+	int bigItem;
+	int smallItem;
+	int score;
+
+	excessive = attacker && attacker->client && level.arenas[attacker->client->ps.persistant[PERS_ARENA]].settings.excessive;
 
 	if (!targ->takedamage) {
 		return;
 	}
 
-	// the intermission has allready been qualified for, so don't
-	// allow any extra scoring
+	// the intermission has already been qualified for, so don't allow any extra scoring
 	if ( level.intermissionQueued ) {
 		return;
 	}
+
 	if ( !inflictor ) {
 		inflictor = &g_entities[ENTITYNUM_WORLD];
 	}
+
 	if ( !attacker ) {
 		attacker = &g_entities[ENTITYNUM_WORLD];
 	}
@@ -557,8 +569,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 		return;
 	}
 
-	// reduce damage by the attacker's handicap value
-	// unless they are rocket jumping
+	// reduce damage by the attacker's handicap value unless they are rocket jumping
 	if ( attacker->client && attacker != targ ) {
 		max = attacker->client->ps.stats[STAT_MAX_HEALTH];
 		damage = damage * max / 100;
@@ -578,39 +589,52 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 		VectorNormalize(dir);
 	}
 
+	// apply knockback proportional to the damage
 	knockback = damage;
-	if ( knockback > 200 ) {
-		knockback = 200;
+
+	if ( excessive ) {
+		if ( !strcmp( inflictor->classname, "grenade" ) ) {
+			knockback *= 4;
+		} else if ( !strcmp( inflictor->classname, "plasma" ) ) {
+			knockback += 100;
+		} else if ( !strcmp( inflictor->classname, "bfg" ) ) {
+			knockback += 50;
+		}
+	} else {
+		if ( knockback > 200 ) {
+			knockback = 200;
+		}
 	}
+
 	if ( targ->flags & FL_NO_KNOCKBACK ) {
 		knockback = 0;
 	}
+
 	if ( dflags & DAMAGE_NO_KNOCKBACK ) {
 		knockback = 0;
 	}
 
 	// figure momentum add, even if the damage won't be taken
 	if ( knockback && targ->client ) {
-		vec3_t	kvel;
-		float	mass;
-
 		mass = 200;
 
-		VectorScale (dir, g_knockback.value * (float)knockback / mass, kvel);
-		VectorAdd (targ->client->ps.velocity, kvel, targ->client->ps.velocity);
+		VectorScale (dir, g_knockback.value * (float)knockback / mass, vel);
+		VectorAdd (targ->client->ps.velocity, vel, targ->client->ps.velocity);
 
-		// set the timer so that the other client can't cancel
-		// out the movement immediately
+		// set the timer so that the other client can't cancel out the movement immediately
 		if ( !targ->client->ps.pm_time ) {
-			int		t;
-
 			t = knockback * 2;
+
 			if ( t < 50 ) {
 				t = 50;
 			}
+
 			if ( t > 200 ) {
-				t = 200;
+				if ( !excessive ) {
+					t = 200;
+				}
 			}
+
 			targ->client->ps.pm_time = t;
 			targ->client->ps.pm_flags |= PMF_TIME_KNOCKBACK;
 		}
@@ -618,7 +642,6 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	// check for completely getting out of the damage
 	if ( !(dflags & DAMAGE_NO_PROTECTION) ) {
-
 		// if TF_NO_FRIENDLY_FIRE is set, don't do damage to the target
 		// if the attacker was on the same team
 		if ( targ != attacker && OnSameTeam (targ, attacker)  ) {
@@ -643,20 +666,45 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 		damage *= 0.5;
 	}
 
-	// add to the attacker's hit counter (if the target isn't a general entity like a prox mine)
-	if ( attacker->client && targ != attacker && targ->health > 0
-			&& targ->s.eType != ET_MISSILE
-			&& targ->s.eType != ET_GENERAL) {
+	// add to the attacker's hit counter
+	if ( attacker->client && targ != attacker && targ->health > 0 ) {
 		if ( OnSameTeam( targ, attacker ) ) {
-			attacker->client->ps.persistant[PERS_HITS]--;
+			attacker->client->ps.persistant[PERS_HITS] -= damage;
 		} else {
-			attacker->client->ps.persistant[PERS_HITS]++;
+			attacker->client->ps.persistant[PERS_HITS] += damage;
+
+			for (i = 0; i < MAX_CLIENTS; i++) {
+				if (!g_entities[i].inuse) {
+					continue;
+				}
+
+				if (!g_entities[i].client) {
+					continue;
+				}
+
+				if (g_entities[i].client->pers.connected != CON_CONNECTED) {
+					continue;
+				}
+
+				if (g_entities[i].client->sess.sessionTeam != TEAM_SPECTATOR) {
+					continue;
+				}
+
+				if (!(g_entities[i].client->ps.pm_flags & PMF_FOLLOW)) {
+					continue;
+
+				}
+
+				if (g_entities[i].client->sess.spectatorClient != attacker->s.number) {
+					continue;
+				}
+
+				g_entities[i].client->ps.persistant[PERS_HITS] += damage;
+			}
 		}
-		attacker->client->ps.persistant[PERS_ATTACKEE_ARMOR] = (targ->health<<8)|(client->ps.stats[STAT_ARMOR]);
 	}
 
 	// always give half damage if hurting self
-	// calculated after knockback, so rocket jumping works
 	if ( targ == attacker) {
 		damage *= 0.5;
 	}
@@ -668,12 +716,55 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	save = 0;
 
 	// save some from armor
-	asave = CheckArmor (targ, take, dflags, attacker);
+	asave = CheckArmor( targ, take, dflags, attacker );
 	take -= asave;
 
+	if ( OnSameTeam( targ, attacker ) && !( dflags & DAMAGE_NO_PROTECTION ) ) {
+		if ( level.arenas[targ->client->ps.persistant[PERS_ARENA]].settings.healthprotect == PM_SELF_AND_TEAM ) {
+			return;
+		}
+		if ( level.arenas[targ->client->ps.persistant[PERS_ARENA]].settings.healthprotect == PM_TEAM &&
+		     targ != attacker ) {
+			return;
+		}
+	}
+
 	if ( g_debugDamage.integer ) {
-		G_Printf( "%i: client:%i health:%i damage:%i armor:%i\n", level.time, targ->s.number,
-			targ->health, take, asave );
+		G_Printf( "%i: client:%i health:%i damage:%i armor:%i\n", level.time, targ->s.number, targ->health, take,
+		          asave );
+	}
+
+	if ( g_funMode.integer && targ && targ->client && attacker && attacker->client ) {
+		item = NULL;
+
+		bigItem = rand() % 20;
+		(void)bigItem;
+
+		vel[0] = rand() % 750;
+		vel[1] = rand() % 750;
+		vel[2] = rand() % 750;
+
+		if ( vel[2] < 0 ) {
+			vel[2] = -vel[2];
+		}
+
+		if ( damage >= 100 ) {
+			item = LaunchItem( BG_FindItem( "50 Health" ), targ->client->ps.origin, vel );
+		} else if ( damage > 50 ) {
+			item = LaunchItem( BG_FindItem( "25 Health" ), targ->client->ps.origin, vel );
+		} else {
+			smallItem = rand() % 10;
+
+			if (smallItem == 1) {
+				item = LaunchItem( BG_FindItem( "5 Health" ), targ->client->ps.origin, vel );
+			} else if (smallItem == 5) {
+				item = LaunchItem( BG_FindItem( "Armor Shard" ), targ->client->ps.origin, vel );
+			}
+		}
+
+		if ( item ) {
+			item->target_ent = attacker;
+		}
 	}
 
 	// add to the damage inflicted on a player this frame
@@ -708,28 +799,67 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 		targ->client->lasthurt_mod = mod;
 	}
 
-	// do the damage
-	if (take) {
-		targ->health = targ->health - take;
-		if ( targ->client ) {
-			targ->client->ps.stats[STAT_HEALTH] = targ->health;
-		}
-			
-		if ( targ->health <= 0 ) {
-			if ( client )
-				targ->flags |= FL_NO_KNOCKBACK;
+	if (!take) {
+		return;
+	}
 
-			if (targ->health < -999)
-				targ->health = -999;
+	// track damage stats
+	if ( targ->client && attacker->client && attacker != targ ) {
+		if ( !OnSameTeam( targ, attacker ) ||
+			 level.arenas[targ->client->ps.persistant[PERS_ARENA]].settings.type == AT_PRACTICE ) {
+			if ( level.arenas[targ->client->ps.persistant[PERS_ARENA]].state != ROUND_WARMUP ) {
+				/* FIXME these clamps seem insane */
+				score = MAX( asave, 0 ) + CLAMP( take, 0, targ->health );
 
-			targ->enemy = attacker;
-			targ->die (targ, inflictor, attacker, take, mod);
-			return;
-		} else if ( targ->pain ) {
-			targ->pain (targ, attacker, take);
+				attacker->client->pers.damage += MIN( score, 500 );
+
+				if ( level.arenas[targ->client->ps.persistant[PERS_ARENA]].settings.type == AT_PRACTICE ) {
+					int score = attacker->client->pers.damage / 100;
+
+					if ( attacker->client->ps.persistant[PERS_SCORE] != score ) {
+						attacker->client->ps.persistant[PERS_SCORE] = score;
+						update_hud_scores( targ->client->ps.persistant[PERS_ARENA] );
+					}
+				}
+
+				client->pers.combatStats[attacker->client->ps.clientNum].damageTaken += MIN( score, 500 );
+				attacker->client->pers.combatStats[client->ps.clientNum].damageGiven += MIN( score, 500 );
+
+				attacker->client->pers.lastDamage.targetNum = client->ps.clientNum;
+				client->pers.lastDamage.attackerNum = attacker->client->ps.clientNum;
+
+				G_SetStat( targ, TS_DMGTAKEN, MIN( score, 500 ) );
+				G_SetStat( attacker, TS_DMGGIVEN, MIN( score, 500 ) );
+			}
 		}
 	}
 
+	// apply the damage
+	if ( targ->client && !( dflags & DAMAGE_NO_PROTECTION ) &&
+		 level.arenas[targ->client->ps.persistant[PERS_ARENA]].settings.type == AT_PRACTICE ) {
+		// nop
+	} else {
+		targ->health -= take;
+	}
+
+	if ( targ->client ) {
+		targ->client->ps.stats[STAT_HEALTH] = targ->health;
+	}
+
+	if ( targ->health <= 0 ) {
+		if ( client ) {
+			targ->flags |= FL_NO_KNOCKBACK;
+		}
+
+		if ( targ->health < -999 ) {
+			targ->health = -999;
+		}
+
+		targ->enemy = attacker;
+		targ->die( targ, inflictor, attacker, take, mod );
+	} else if ( targ->pain ) {
+		targ->pain( targ, attacker, take );
+	}
 }
 
 
