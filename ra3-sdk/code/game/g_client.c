@@ -1177,37 +1177,106 @@ server system housekeeping.
 ============
 */
 void ClientDisconnect( int clientNum ) {
-	gentity_t	*ent;
-	gentity_t	*tent;
-	int			i;
+	char lastseen[1024];
+	gentity_t *ent;
+	gentity_t *tent;
+	int i;
+	char *q;
+	char *err;
+	int playTime;
+	int j;
+	int k;
+	qtime_t qt;
 
-	// cleanup if we are kicking a bot that
-	// hasn't spawned yet
-	G_RemoveQueuedBotBegin( clientNum );
-
+	q = NULL;
 	ent = g_entities + clientNum;
+
 	if ( !ent->client ) {
 		return;
 	}
 
+	// clear invite status
+	for ( i = 0; i < MAX_TEAMS; i++ ) {
+		if ( level.teams[i].available && level.teams[i].invites[clientNum] != INVITE_NONE ) {
+			level.teams[i].invites[clientNum] = INVITE_NONE;
+		}
+	}
+
+	G_NewTeamCaptain( ent );
+	G_ResetTeamName( ent );
+	G_ResetPip( ent );
+
+	memset( ent->client->pers.ignore, 0, sizeof( ent->client->pers.ignore ) );
+
 	// stop any following clients
-	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		if ( level.clients[i].sess.sessionTeam == TEAM_SPECTATOR
-			&& level.clients[i].sess.spectatorState == SPECTATOR_FOLLOW
-			&& level.clients[i].sess.spectatorClient == clientNum ) {
-			StopFollowing( &g_entities[i] );
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].sess.sessionTeam == TEAM_SPECTATOR &&
+		     ( level.clients[i].sess.spectatorState == SPECTATOR_FOLLOW ||
+		       level.clients[i].sess.spectatorState == SPECTATOR_UNKNOWN ) &&
+		     level.clients[i].sess.spectatorClient == clientNum && level.clients[i].pers.connected == CON_CONNECTED ) {
+			track_next( &g_entities[i] );
 		}
 	}
 
 	// send effect if they were completely connected
-	if ( ent->client->pers.connected == CON_CONNECTED 
-		&& ent->client->sess.sessionTeam != TEAM_SPECTATOR ) {
+	if ( ent->client->pers.connected == CON_CONNECTED && ent->client->sess.sessionTeam != TEAM_SPECTATOR ) {
 		tent = G_TempEntity( ent->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
 		tent->s.clientNum = ent->s.clientNum;
+	}
 
-		// They don't get to take powerups with them!
-		// Especially important for stuff like CTF flags
-		TossClientItems( ent );
+	// update play time statistics
+	if ( ent->client->pers.dbId && g_trackPlayers.integer ) {
+		err = NULL;
+		playTime = ( level.time - ent->client->pers.enterTime ) / 60000;
+
+		trap_RealTime( &qt );
+		sprintf( lastseen, "%d-%02i-%02i %02i:%02i:%02i", qt.tm_year + 1900, qt.tm_mon + 1, qt.tm_mday, qt.tm_hour,
+		         qt.tm_min, qt.tm_sec );
+
+		if ( ent->client->pers.trackName ) {
+			q = sqlite3_mprintf( "UPDATE %s SET Name='%q' WHERE ID=%d", tblNames[TBL_PLAYERS],
+			                     level.clients[clientNum].pers.netname, ent->client->pers.dbId );
+			if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+				G_LogPrintf( "<DB> Query error: %s\n", err );
+			}
+			sqlite3_free( q );
+		}
+
+		q = sqlite3_mprintf( "UPDATE %s SET Lastseen='%s',Playtime=Playtime+%d,Password='%q' WHERE ID=%d",
+		                      tblNames[TBL_PLAYERS], lastseen, playTime, ent->client->pers.password,
+		                      ent->client->pers.dbId );
+		if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+			G_LogPrintf( "<DB> Query error: %s\n", err );
+		}
+		sqlite3_free( q );
+
+		if ( g_trackStats.integer ) {
+			G_WriteSession( ent->client );
+		}
+	}
+
+	// remove client from top shots
+	for ( j = 0; j < WP_NUM_WEAPONS; j++ ) {
+		if ( ent->client->pers.weaponRank[j] < 0 ) {
+			continue;
+		}
+
+		level.topShots[j][ent->client->pers.weaponRank[j]] = 0;
+
+		for ( k = ent->client->pers.weaponRank[j]; k < MAX_CLIENTS - 1; k++ ) {
+			if ( !level.topShots[j][k + 1] ) {
+				break;
+			}
+
+			level.topShots[j][k] = level.topShots[j][k + 1];
+			level.topShots[j][k + 1] = 0;
+
+			if ( level.topShots[j][k]->client ) {
+				level.topShots[j][k]->client->pers.weaponRank[j] = k;
+			}
+		}
+
+		ent->client->pers.weaponRank[j] = -1;
 	}
 
 	G_LogPrintf( "ClientDisconnect: %i\n", clientNum );
@@ -1220,23 +1289,13 @@ void ClientDisconnect( int clientNum ) {
 		ClientUserinfoChanged( level.sortedClients[0] );
 	}
 
-	if( g_gametype.integer == GT_TOURNAMENT &&
-		ent->client->sess.sessionTeam == TEAM_FREE &&
-		level.intermissiontime ) {
-
-		trap_SendConsoleCommand( EXEC_APPEND, "map_restart 0\n" );
-		level.restarted = qtrue;
-		level.changemap = NULL;
-		level.intermissiontime = 0;
-	}
-
 	trap_UnlinkEntity (ent);
 	ent->s.modelindex = 0;
 	ent->inuse = qfalse;
 	ent->classname = "disconnected";
 	ent->client->pers.connected = CON_DISCONNECTED;
-	ent->client->ps.persistant[PERS_TEAM] = TEAM_FREE;
-	ent->client->sess.sessionTeam = TEAM_FREE;
+	ent->client->ps.persistant[PERS_TEAM] = TEAM_SPECTATOR;
+	ent->client->sess.sessionTeam = TEAM_SPECTATOR;
 
 	trap_SetConfigstring( CS_PLAYERS + clientNum, "");
 
