@@ -451,33 +451,51 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 CheckArmor
 ================
 */
-int CheckArmor (gentity_t *ent, int damage, int dflags)
-{
-	gclient_t	*client;
-	int			save;
-	int			count;
+int CheckArmor( gentity_t *ent, int damage, int dflags, gentity_t *attacker ) {
+	gclient_t *client;
+	int save;
+	int count;
+	int reduce;
 
-	if (!damage)
+	if ( !damage ) {
 		return 0;
+	}
 
 	client = ent->client;
 
-	if (!client)
+	if ( !client ) {
 		return 0;
+	}
 
-	if (dflags & DAMAGE_NO_ARMOR)
+	if ( dflags & DAMAGE_NO_ARMOR ) {
 		return 0;
+	}
 
-	// armor
+	// calculate how much damage is tanked by the armor
 	count = client->ps.stats[STAT_ARMOR];
 	save = ceil( damage * ARMOR_PROTECTION );
-	if (save >= count)
+
+	if ( save >= count ) {
 		save = count;
+	}
 
-	if (!save)
+	if ( !save ) {
 		return 0;
+	}
 
-	client->ps.stats[STAT_ARMOR] -= save;
+	// calculate how much the armor should be reduced
+	reduce = save;
+
+	if ( OnSameTeam( ent, attacker ) && !( dflags & DAMAGE_NO_PROTECTION ) ) {
+		if ( level.arenas[client->ps.persistant[PERS_ARENA]].settings.armorprotect == PM_SELF_AND_TEAM ) {
+			reduce = 0;
+		} else if ( level.arenas[client->ps.persistant[PERS_ARENA]].settings.armorprotect == PM_TEAM &&
+		            ent != attacker ) {
+			reduce = 0;
+		}
+	}
+
+	client->ps.stats[STAT_ARMOR] -= reduce;
 
 	return save;
 }
@@ -687,7 +705,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	save = 0;
 
 	// save some from armor
-	asave = CheckArmor (targ, take, dflags);
+	asave = CheckArmor (targ, take, dflags, attacker);
 	take -= asave;
 
 	if ( g_debugDamage.integer ) {
