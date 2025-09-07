@@ -829,6 +829,7 @@ void QDECL G_Error( const char *fmt, ... );
 char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot );
 void ClientUserinfoChanged( int clientNum );
 void ClientDisconnect( int clientNum );
+void ClientPreBegin( int clientNum );
 void ClientBegin( int clientNum );
 void ClientCommand( int clientNum );
 

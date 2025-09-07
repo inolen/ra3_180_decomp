@@ -965,6 +965,32 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 
 /*
 ===========
+ClientPreBegin
+===========
+*/
+void ClientPreBegin(int clientNum) {
+	gentity_t *ent;
+	gentity_t *spot;
+
+	ent = &g_entities[clientNum];
+
+	ent->client->ps.stats[STAT_HEALTH] = 1;
+
+	if ( level.intermissiontime ) {
+		ClientBegin( clientNum );
+		return;
+	}
+
+	spot = SelectRandomArenaSpawnPoint( 0, 0, 0 );
+	VectorCopy( spot->s.origin, ent->s.origin );
+	VectorCopy( spot->s.origin, ent->client->ps.origin );
+	VectorCopy( spot->s.angles, ent->client->ps.viewangles );
+
+	ClientBegin( clientNum );
+}
+
+/*
+===========
 ClientBegin
 
 called when a client has finished connecting, and is ready
