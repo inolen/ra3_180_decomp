@@ -194,6 +194,64 @@ void Cmd_TeamCaptain_f( gentity_t *ent ) {
 	}
 }
 
+void Cmd_TeamKick_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+	int n;
+	int clientNum;
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	if ( !G_IsTeamOwner( ent ) ) {
+		trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
+		return;
+	}
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+	n = strlen( arg );
+
+	if ( !n ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Kick by number:\n\"" );
+
+		for ( clientNum = 0; clientNum < level.maxclients; clientNum++ ) {
+			if ( !g_entities[clientNum].inuse || !g_entities[clientNum].client ||
+			     g_entities[clientNum].client->pers.connected != CON_CONNECTED ||
+			     g_entities[clientNum].client->ps.persistant[PERS_TEAM] != ent->client->ps.persistant[PERS_TEAM] ) {
+				continue;
+			}
+
+			trap_SendServerCommand(
+				ent - g_entities, va( "print \"  %d: %s\n\"", clientNum, g_entities[clientNum].client->pers.netname ) );
+		}
+	} else {
+		clientNum = atoi( arg );
+
+		if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Invalid player.\n\"" );
+			return;
+		}
+
+		if ( g_entities[clientNum].inuse && g_entities[clientNum].client &&
+		     g_entities[clientNum].client->pers.connected == CON_CONNECTED &&
+		     g_entities[clientNum].client->ps.persistant[PERS_TEAM] == ent->client->ps.persistant[PERS_TEAM] ) {
+			trap_SendServerCommand( clientNum, "print \"You were kicked from the team.\n\"" );
+
+			G_LeaveTeam( &g_entities[clientNum] );
+		} else {
+			trap_SendServerCommand( ent - g_entities, "print \"Invalid player.\n\"" );
+		}
+	}
+}
+
 void G_ResetTimeouts( int teamNum ) {
 	int timeoutCount;
 	int timeoutSeconds;
