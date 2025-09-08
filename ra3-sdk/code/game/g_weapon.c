@@ -29,6 +29,8 @@ static	float	s_quadFactor;
 static	vec3_t	forward, right, up;
 static	vec3_t	muzzle;
 
+void weapon_railgun_fire( gentity_t *ent, vec3_t dir );
+
 /*
 ================
 G_BounceProjectile
@@ -244,34 +246,37 @@ SHOTGUN
 #define	DEFAULT_SHOTGUN_DAMAGE	10
 
 qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent ) {
-	trace_t		tr;
-	int			damage, i, passent;
-	gentity_t	*traceEnt;
-	vec3_t		tr_start, tr_end;
+	trace_t tr;
+	int damage;
+	gentity_t *traceEnt;
+	qboolean hitClient;
 
-	passent = ent->s.number;
-	VectorCopy( start, tr_start );
-	VectorCopy( end, tr_end );
-	for (i = 0; i < 10; i++) {
-		trap_Trace (&tr, tr_start, NULL, NULL, tr_end, passent, MASK_SHOT);
-		traceEnt = &g_entities[ tr.entityNum ];
+	hitClient = qfalse;
 
-		// send bullet impact
-		if (  tr.surfaceFlags & SURF_NOIMPACT ) {
-			return qfalse;
-		}
+	trap_Trace (&tr, start, NULL, NULL, end, ent->s.number, MASK_SHOT);
 
-		if ( traceEnt->takedamage) {
-			damage = DEFAULT_SHOTGUN_DAMAGE * s_quadFactor;
+	traceEnt = &g_entities[ tr.entityNum ];
 
-			G_Damage( traceEnt, ent, ent, forward, tr.endpos, damage, 0, MOD_SHOTGUN);
-
-			if( LogAccuracyHit( traceEnt, ent ) ) {
-				return qtrue;
-			}
-		}
+	// send bullet impact
+	if ( tr.surfaceFlags & SURF_NOIMPACT ) {
 		return qfalse;
 	}
+
+	if ( traceEnt->takedamage ) {
+		damage = DEFAULT_SHOTGUN_DAMAGE * s_quadFactor;
+
+		if ( LogAccuracyHit( traceEnt, ent ) ) {
+			G_SetStat( ent, TS_SGHIT, 1 );
+			hitClient = qtrue;
+		}
+
+		G_Damage( traceEnt, ent, ent, forward, tr.endpos, damage, 0, MOD_SHOTGUN );
+
+		if ( hitClient ) {
+			return qtrue;
+		}
+	}
+
 	return qfalse;
 }
 
@@ -282,7 +287,10 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 	vec3_t		end;
 	vec3_t		forward, right, up;
 	int			oldScore;
-	qboolean	hitClient = qfalse;
+	qboolean	hitClient;
+	vec3_t dir;
+
+	hitClient = qfalse;
 
 	// derive the right and up vectors from the forward vector, because
 	// the client won't have any other information
@@ -292,20 +300,32 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 
 	oldScore = ent->client->ps.persistant[PERS_SCORE];
 
+	G_SetStat(ent, TS_SGSHOT, DEFAULT_SHOTGUN_COUNT);
+	G_DoTimeShiftFor(ent);
+
 	// generate the "random" spread pattern
 	for ( i = 0 ; i < DEFAULT_SHOTGUN_COUNT ; i++ ) {
-		r = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
-		u = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
-		VectorMA( origin, 8192 * 16, forward, end);
+		r = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD;
+		u = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD;
+		VectorMA( origin, 8192, forward, end);
 		VectorMA (end, r, right, end);
 		VectorMA (end, u, up, end);
-		if( ShotgunPellet( origin, end, ent ) && !hitClient ) {
-			hitClient = qtrue;
-			ent->client->accuracy_hits++;
+
+		if ( level.arenas[( ent->client->ps ).persistant[PERS_ARENA]].settings.excessive ) {
+			VectorSubtract( end, origin, dir );
+
+			weapon_railgun_fire( ent, dir );
+		} else {
+			if ( ShotgunPellet( origin, end, ent ) && !hitClient ) {
+				hitClient = qtrue;
+				ent->client->accuracy_hits++;
+			}
 		}
 	}
-}
 
+	G_UndoTimeShiftFor( ent );
+	G_UpdateRanks( ent, TS_SGSHOT );
+}
 
 void weapon_supershotgun_fire (gentity_t *ent) {
 	gentity_t		*tent;
@@ -395,7 +415,7 @@ weapon_railgun_fire
 =================
 */
 #define	MAX_RAIL_HITS	4
-void weapon_railgun_fire (gentity_t *ent) {
+void weapon_railgun_fire (gentity_t *ent, vec3_t dir) {
 	vec3_t		end;
 	trace_t		trace;
 	gentity_t	*tent;
@@ -409,7 +429,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 
 	damage = 100 * s_quadFactor;
 
-	VectorMA (muzzle, 8192, forward, end);
+	VectorMA (muzzle, 8192, dir, end);
 
 	// trace only against the solids, so the railgun will go through people
 	unlinked = 0;
@@ -425,7 +445,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 			if( LogAccuracyHit( traceEnt, ent ) ) {
 				hits++;
 			}
-			G_Damage (traceEnt, ent, ent, forward, trace.endpos, damage, 0, MOD_RAILGUN);
+			G_Damage (traceEnt, ent, ent, dir, trace.endpos, damage, 0, MOD_RAILGUN);
 		}
 		if ( trace.contents & CONTENTS_SOLID ) {
 			break;		// we hit something solid enough to stop the beam
@@ -695,7 +715,7 @@ void FireWeapon( gentity_t *ent ) {
 		Weapon_Plasmagun_Fire( ent );
 		break;
 	case WP_RAILGUN:
-		weapon_railgun_fire( ent );
+		weapon_railgun_fire( ent, forward );
 		break;
 	case WP_BFG:
 		BFG_Fire( ent );
