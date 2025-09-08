@@ -46,7 +46,19 @@ void Cmd_TeamName_f( gentity_t *ent ) {
 	strncpy( level.teams[teamNum].name, arg, MAX_TEAMNAME );
 }
 
-qboolean G_IsTeamOwner( gentity_t *ent ) { return qfalse; }
+qboolean G_IsTeamOwner( gentity_t *ent ) {
+	int team = ent->client->ps.persistant[PERS_TEAM];
+
+	if ( G_IsCoaching( ent ) >= 0 ) {
+		return qtrue;
+	}
+
+	if ( ent == level.teams[team].captain ) {
+		return qtrue;
+	}
+
+	return qfalse;
+}
 
 int G_IsCoaching( gentity_t *ent ) { return 0; }
 
