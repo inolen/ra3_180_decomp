@@ -323,3 +323,53 @@ void G_NewTeamCaptain( gentity_t *ent ) {
 		             arenaNum );
 	}
 }
+
+void Cmd_TeamLock_f( gentity_t *ent ) {
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	if ( G_IsTeamOwner( ent ) ) {
+		level.teams[teamNum].locked = 1;
+
+		show_string( va( "print \"%s" S_COLOR_WHITE " has locked the %s.\n\"", ent->client->pers.netname,
+		                 level.teams[teamNum].name ),
+		             arenaNum );
+	} else {
+		trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
+	}
+}
+
+void Cmd_TeamUnlock_f( gentity_t *ent ) {
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	if ( G_IsTeamOwner( ent ) ) {
+		level.teams[teamNum].locked = 0;
+
+		show_string( va( "print \"%s" S_COLOR_WHITE " has unlocked the %s.\n\"", ent->client->pers.netname,
+		                 level.teams[teamNum].name ),
+		             arenaNum );
+	} else {
+		trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
+	}
+}
