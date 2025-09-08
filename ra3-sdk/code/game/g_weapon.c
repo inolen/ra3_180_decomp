@@ -401,10 +401,36 @@ PLASMA GUN
 
 void Weapon_Plasmagun_Fire (gentity_t *ent) {
 	gentity_t	*m;
+	vec3_t	tmp;
 
-	m = fire_plasma (ent, muzzle, forward);
-	m->damage *= s_quadFactor;
-	m->splashDamage *= s_quadFactor;
+	if ( ent->client && level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.excessive ) {
+		m = fire_plasma (ent, muzzle, forward);
+		m->damage *= s_quadFactor;
+		m->splashDamage *= s_quadFactor;
+
+		VectorAdd(forward, right, tmp);
+		VectorAdd(forward, tmp, tmp);
+		VectorAdd(forward, tmp, tmp);
+
+		m = fire_plasma (ent, muzzle, tmp);
+		m->damage *= s_quadFactor;
+		m->splashDamage *= s_quadFactor;
+
+		VectorNegate(right, tmp);
+		VectorAdd(forward, tmp, tmp);
+		VectorAdd(forward, tmp, tmp);
+		VectorAdd(forward, tmp, tmp);
+
+		m = fire_plasma (ent, muzzle, tmp);
+		m->damage *= s_quadFactor;
+		m->splashDamage *= s_quadFactor;
+	} else {
+		m = fire_plasma (ent, muzzle, forward);
+		m->damage *= s_quadFactor;
+		m->splashDamage *= s_quadFactor;
+
+		G_SetStat(ent, TS_PGSHOT, 1);
+	}
 
 //	VectorAdd( m->s.pos.trDelta, ent->client->ps.velocity, m->s.pos.trDelta );	// "real" physics
 }
