@@ -158,7 +158,6 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage ) {
 	float		u;
 	gentity_t	*tent;
 	gentity_t	*traceEnt;
-	int			i, passent;
 
 	damage *= s_quadFactor;
 
@@ -169,38 +168,47 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage ) {
 	VectorMA (end, r, right, end);
 	VectorMA (end, u, up, end);
 
-	passent = ent->s.number;
-	for (i = 0; i < 10; i++) {
+	G_SetStat(ent, TS_MGSHOT, 1);
 
-		trap_Trace (&tr, muzzle, NULL, NULL, end, passent, MASK_SHOT);
-		if ( tr.surfaceFlags & SURF_NOIMPACT ) {
-			return;
-		}
+	// backward-reconcile the other clients
+	G_DoTimeShiftFor( ent );
 
-		traceEnt = &g_entities[ tr.entityNum ];
+	trap_Trace (&tr, muzzle, NULL, NULL, end, ent->s.number, MASK_SHOT);
 
-		// snap the endpos to integers, but nudged towards the line
-		SnapVectorTowards( tr.endpos, muzzle );
+	// put them back
+	G_UndoTimeShiftFor( ent );
 
-		// send bullet impact
-		if ( traceEnt->takedamage && traceEnt->client ) {
-			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_FLESH );
-			tent->s.eventParm = traceEnt->s.number;
-			if( LogAccuracyHit( traceEnt, ent ) ) {
-				ent->client->accuracy_hits++;
-			}
-		} else {
-			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_WALL );
-			tent->s.eventParm = DirToByte( tr.plane.normal );
-		}
-		tent->s.otherEntityNum = ent->s.number;
-
-		if ( traceEnt->takedamage) {
-			G_Damage( traceEnt, ent, ent, forward, tr.endpos,
-				damage, 0, MOD_MACHINEGUN);
-		}
-		break;
+	if ( tr.surfaceFlags & SURF_NOIMPACT ) {
+		return;
 	}
+
+	traceEnt = &g_entities[ tr.entityNum ];
+
+	// snap the endpos to integers, but nudged towards the line
+	SnapVectorTowards( tr.endpos, muzzle );
+
+	// send bullet impact
+	if ( traceEnt->takedamage && traceEnt->client ) {
+		tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_FLESH );
+		tent->s.eventParm = traceEnt->s.number;
+
+		if( LogAccuracyHit( traceEnt, ent ) ) {
+			ent->client->accuracy_hits++;
+			G_SetStat( ent, TS_MGHIT, 1);
+		}
+	} else {
+		tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_WALL );
+		tent->s.eventParm = DirToByte( tr.plane.normal );
+	}
+
+	tent->s.otherEntityNum = ent->s.number;
+
+	if ( traceEnt->takedamage) {
+		G_Damage( traceEnt, ent, ent, forward, tr.endpos,
+			damage, 0, MOD_MACHINEGUN);
+	}
+
+	G_UpdateRanks(ent, TS_MGSHOT);
 }
 
 
