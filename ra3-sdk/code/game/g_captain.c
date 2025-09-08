@@ -265,4 +265,61 @@ void G_ResetTimeouts( int teamNum ) {
 	level.arenas[level.teams[teamNum].arena].timeoutSeconds = timeoutSeconds;
 }
 
-void G_NewTeamCaptain( gentity_t *ent ) {}
+void G_NewTeamCaptain( gentity_t *ent ) {
+	gentity_t *other;
+	int i;
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		return;
+	}
+
+	if ( !G_IsTeamOwner( ent ) ) {
+		return;
+	}
+
+	level.teams[teamNum].captain = NULL;
+
+	for ( i = 0, other = g_entities; i < level.maxclients; i++, other++ ) {
+		if ( !other->inuse ) {
+			continue;
+		}
+
+		if ( other->client->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+
+		if ( other->client->ps.persistant[PERS_ARENA] != arenaNum ) {
+			continue;
+		}
+
+		if ( other->client->ps.persistant[PERS_TEAM] != teamNum ) {
+			continue;
+		}
+
+		if ( other == ent ) {
+			continue;
+		}
+
+		level.teams[teamNum].captain = other;
+
+		break;
+	}
+
+	if ( !level.teams[teamNum].captain ) {
+		show_string( va( "print \"Could not find a new captain for the %s.\n\"", level.teams[teamNum].name ),
+		             arenaNum );
+		level.teams[teamNum].locked = 0;
+		G_ResetTimeouts( teamNum );
+	} else {
+		show_string( va( "print \"%s" S_COLOR_WHITE " is now the team captain of the %s.\n\"",
+		                 level.teams[teamNum].captain->client->pers.netname, level.teams[teamNum].name ),
+		             arenaNum );
+	}
+}
