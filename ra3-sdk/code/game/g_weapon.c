@@ -451,27 +451,37 @@ weapon_railgun_fire
 */
 #define	MAX_RAIL_HITS	4
 void weapon_railgun_fire (gentity_t *ent, vec3_t dir) {
-	vec3_t		end;
-	trace_t		trace;
-	gentity_t	*tent;
-	gentity_t	*traceEnt;
-	int			damage;
-	int			i;
-	int			hits;
-	int			unlinked;
-	int			passent;
-	gentity_t	*unlinkedEntities[MAX_RAIL_HITS];
+	vec3_t end;
+	trace_t trace;
+	gentity_t *tent;
+	gentity_t *traceEnt;
+	int damage;
+	int unknown;
+	int i;
+	int hits;
+	int unlinked;
+	gentity_t *unlinkedEntities[MAX_RAIL_HITS];
 
-	damage = 100 * s_quadFactor;
+	if ( ent->client && level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.excessive ) {
+		damage = s_quadFactor * 40.0f;
+	} else {
+		damage = s_quadFactor * 100.0f;
+	}
 
-	VectorMA (muzzle, 8192, dir, end);
+	/* FIXME unused */
+	unknown = s_quadFactor * 30.0f;
+
+	VectorMA( muzzle, 8192, dir, end );
+
+	G_SetStat( ent, TS_RGSHOT, 1 );
+
+	G_DoTimeShiftFor( ent );
 
 	// trace only against the solids, so the railgun will go through people
 	unlinked = 0;
 	hits = 0;
-	passent = ent->s.number;
 	do {
-		trap_Trace (&trace, muzzle, NULL, NULL, end, passent, MASK_SHOT );
+		trap_Trace (&trace, muzzle, NULL, NULL, end, ent->s.number, MASK_SHOT );
 		if ( trace.entityNum >= ENTITYNUM_MAX_NORMAL ) {
 			break;
 		}
@@ -490,6 +500,8 @@ void weapon_railgun_fire (gentity_t *ent, vec3_t dir) {
 		unlinkedEntities[unlinked] = traceEnt;
 		unlinked++;
 	} while ( unlinked < MAX_RAIL_HITS );
+
+	G_UndoTimeShiftFor(ent);
 
 	// link back in any entities we unlinked
 	for ( i = 0 ; i < unlinked ; i++ ) {
@@ -525,19 +537,26 @@ void weapon_railgun_fire (gentity_t *ent, vec3_t dir) {
 		// complete miss
 		ent->client->accurateCount = 0;
 	} else {
-		// check for "impressive" reward sound
-		ent->client->accurateCount += hits;
-		if ( ent->client->accurateCount >= 2 ) {
-			ent->client->accurateCount -= 2;
-			ent->client->ps.persistant[PERS_IMPRESSIVE_COUNT]++;
-			// add the sprite over the player's head
-			ent->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
-			ent->client->ps.eFlags |= EF_AWARD_IMPRESSIVE;
-			ent->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+		if (level.arenas[ent->client->ps.persistant[PERS_ARENA]].state != ROUND_WARMUP) {
+			// check for "impressive" reward sound
+			ent->client->accurateCount += hits;
+
+			if ( ent->client->accurateCount >= 3 ) {
+				ent->client->accurateCount -= 3;
+				ent->client->ps.persistant[PERS_IMPRESSIVE_COUNT]++;
+				// add the sprite over the player's head
+				ent->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_HOLYSHIT | EF_AWARD_ACCURACY | EF_AWARD_CAP );
+				ent->client->ps.eFlags |= EF_AWARD_IMPRESSIVE;
+				ent->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+			}
 		}
+
 		ent->client->accuracy_hits++;
+
+		G_SetStat(ent, TS_RGHIT, hits);
 	}
 
+	G_UpdateRanks(ent, TS_RGSHOT);
 }
 
 
