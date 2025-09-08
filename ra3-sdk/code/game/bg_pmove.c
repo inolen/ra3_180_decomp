@@ -1803,8 +1803,8 @@ void PmoveSingle (pmove_t *pmove) {
 	}
 
 	// set the firing flag for continuous beam weapons
-	if ( !(pm->ps->pm_flags & PMF_RESPAWNED) && pm->ps->pm_type != PM_INTERMISSION
-		&& ( pm->cmd.buttons & BUTTON_ATTACK ) && pm->ps->ammo[ pm->ps->weapon ] ) {
+	if ( !( pm->ps->pm_flags & PMF_RESPAWNED ) && pm->ps->pm_type != PM_INTERMISSION &&
+	     ( pm->cmd.buttons & BUTTON_ATTACK ) && pm->ps->ammo[pm->ps->weapon] && !( pm->ps->pm_flags & PMF_UNKNOWN ) ) {
 		pm->ps->eFlags |= EF_FIRING;
 	} else {
 		pm->ps->eFlags &= ~EF_FIRING;
@@ -1945,6 +1945,37 @@ void PmoveSingle (pmove_t *pmove) {
 
 	// entering / leaving water splashes
 	PM_WaterEvents();
+
+	// custom rocket arena friction / acceleration logic
+	{
+		int i;
+		float scale;
+		vec3_t accel;
+		float delta;
+
+		scale = pml.msec / 8.0f;
+
+		for ( i = 0; i < 3; i++ ) {
+			if ( fabsf( pm->ps->velocity[i] ) < 0.5f ) {
+				pm->ps->velocity[i] = 0.0f;
+				continue;
+			}
+
+			VectorSet( accel, 0.22f, 0.22f, 0.4f );
+
+			delta = pm->ps->velocity[i] - pml.previous_velocity[i];
+
+			if ( i == 2 ) {
+				delta = -delta;
+			}
+
+			if ( delta <= -0.5f / scale ) {
+				pm->ps->velocity[i] -= accel[i] * scale;
+			} else if ( delta >= 0.5f / scale ) {
+				pm->ps->velocity[i] += accel[i] * scale;
+			}
+		}
+	}
 
 	// snap some parts of playerstate to save network bandwidth
 	VectorScale( pm->ps->velocity, 64.0f, pm->ps->velocity );
