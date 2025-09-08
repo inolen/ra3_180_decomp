@@ -871,10 +871,12 @@ Returns qtrue if the inflictor can directly damage the target.  Used for
 explosions and melee attacks.
 ============
 */
-qboolean CanDamage (gentity_t *targ, vec3_t origin) {
+qboolean CanDamage (gentity_t *targ, vec3_t origin, float *ceilingDist) {
 	vec3_t	dest;
 	trace_t	tr;
 	vec3_t	midpoint;
+
+	*ceilingDist = 0.0f;
 
 	// use the midpoint of the bounds instead of the origin, because
 	// bmodels may have their origin is 0,0,0
@@ -885,6 +887,15 @@ qboolean CanDamage (gentity_t *targ, vec3_t origin) {
 	trap_Trace ( &tr, origin, vec3_origin, vec3_origin, dest, ENTITYNUM_NONE, MASK_SOLID);
 	if (tr.fraction == 1.0 || tr.entityNum == targ->s.number)
 		return qtrue;
+
+	// not entirely sure what this is doing. G_RadiusDamage knows targ is within radius
+	// units of origin, the trace from origin to target's midpoint is hitting something,
+	// but that something is pointing downwards so it's ok. perhaps the goal here is to
+	// allow splash damage through ceilings / floors
+	if ( tr.fraction < 1.0 && tr.plane.normal[2] < 0.0f ) {
+		*ceilingDist = Distance( tr.endpos, midpoint );
+		return qtrue;
+	}
 
 	// this should probably check in the plane of projection, 
 	// rather than in world coordinate, and also include Z
@@ -928,7 +939,7 @@ G_RadiusDamage
 */
 qboolean G_RadiusDamage ( vec3_t origin, gentity_t *attacker, float damage, float radius,
 					 gentity_t *ignore, int mod) {
-	float		points, dist;
+	float		points, dist, ceilingDist;
 	gentity_t	*ent;
 	int			entityList[MAX_GENTITIES];
 	int			numListedEntities;
@@ -936,7 +947,10 @@ qboolean G_RadiusDamage ( vec3_t origin, gentity_t *attacker, float damage, floa
 	vec3_t		v;
 	vec3_t		dir;
 	int			i, e;
-	qboolean	hitClient = qfalse;
+	qboolean	hitClient;
+
+	ceilingDist = 0.0f;
+	hitClient = qfalse;
 
 	if ( radius < 1 ) {
 		radius = 1;
@@ -975,15 +989,26 @@ qboolean G_RadiusDamage ( vec3_t origin, gentity_t *attacker, float damage, floa
 
 		points = damage * ( 1.0 - dist / radius );
 
-		if( CanDamage (ent, origin) ) {
-			if( LogAccuracyHit( ent, attacker ) ) {
+		if ( CanDamage( ent, origin, &ceilingDist ) ) {
+			// nerf splash damage through ceilings / floors
+			if ( ceilingDist > 0.0f ) {
+				points -= ceilingDist / 4.0f;
+				points = MAX( points, 0.0f );
+			}
+
+			if ( LogAccuracyHit( ent, attacker ) ) {
 				hitClient = qtrue;
 			}
-			VectorSubtract (ent->r.currentOrigin, origin, dir);
+
+			VectorSubtract( ent->r.currentOrigin, origin, dir );
+
 			// push the center of mass higher than the origin so players
 			// get knocked into the air more
 			dir[2] += 24;
-			G_Damage (ent, NULL, attacker, dir, origin, (int)points, DAMAGE_RADIUS, mod);
+
+			if ( points > 0.0f ) {
+				G_Damage( ent, NULL, attacker, dir, origin, (int)points, DAMAGE_RADIUS, mod );
+			}
 		}
 	}
 
