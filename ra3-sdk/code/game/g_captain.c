@@ -373,3 +373,57 @@ void Cmd_TeamUnlock_f( gentity_t *ent ) {
 		trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
 	}
 }
+
+void Cmd_TeamCoach_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+	int n;
+	int clientNum;
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+	n = strlen( arg );
+
+	if ( !n ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Usage: teamcoach id.\n\"" );
+		return;
+	}
+
+	clientNum = atoi( arg );
+
+	/* FIXME should be >= MAX_CLIENTS */
+	if ( clientNum < 0 || clientNum > MAX_CLIENTS || !g_entities[clientNum].inuse ||
+	     level.clients[clientNum].pers.connected != CON_CONNECTED ||
+	     level.clients[clientNum].ps.persistant[PERS_TEAM] != TEAM_SPECTATOR ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid client number.\n\"" );
+		return;
+	}
+
+	if ( G_IsTeamOwner( ent ) ) {
+		if ( level.teams[teamNum].invites[clientNum] == INVITE_COACH ) {
+			level.teams[teamNum].invites[clientNum] = INVITE_NONE;
+
+			show_string( va( "print \"%s" S_COLOR_WHITE " is no longer coaching %s.\n\"",
+			                 level.clients[clientNum].pers.netname, level.teams[teamNum].name ),
+			             arenaNum );
+		} else {
+			level.teams[teamNum].invites[clientNum] = INVITE_COACH;
+
+			show_string( va( "print \"%s" S_COLOR_WHITE " is now coaching %s.\n\"",
+			                 level.clients[clientNum].pers.netname, level.teams[teamNum].name ),
+			             arenaNum );
+		}
+	} else {
+		trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
+	}
+}
