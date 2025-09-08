@@ -353,14 +353,21 @@ void weapon_grenadelauncher_fire (gentity_t *ent) {
 	gentity_t	*m;
 
 	// extra vertical velocity
-	forward[2] += 0.2f;
+	forward[2] += 0.2;
 	VectorNormalize( forward );
 
-	m = fire_grenade (ent, muzzle, forward, DEFAULT_GRENADE_THINKDELAY, 1);
+	if ( ent->client && level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.excessive ) {
+		m = fire_grenade( ent, muzzle, forward, 1000, 0 );
+	} else {
+		m = fire_grenade( ent, muzzle, forward, DEFAULT_GRENADE_THINKDELAY, 1 );
+	}
+
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
 
 //	VectorAdd( m->s.pos.trDelta, ent->client->ps.velocity, m->s.pos.trDelta );	// "real" physics
+
+	G_SetStat(ent, TS_GLSHOT, 1);
 }
 
 /*
