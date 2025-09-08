@@ -12,7 +12,6 @@ void Cmd_TeamName_f( gentity_t *ent ) {
 
 	coachedTeamNum = G_IsCoaching( ent );
 	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
-
 	arenaNum = ent->client->ps.persistant[PERS_ARENA];
 
 	if ( !level.arenas[arenaNum].settings.competitionmode ) {
@@ -47,13 +46,13 @@ void Cmd_TeamName_f( gentity_t *ent ) {
 }
 
 qboolean G_IsTeamOwner( gentity_t *ent ) {
-	int team = ent->client->ps.persistant[PERS_TEAM];
+	int teamNum = ent->client->ps.persistant[PERS_TEAM];
 
 	if ( G_IsCoaching( ent ) >= 0 ) {
 		return qtrue;
 	}
 
-	if ( ent == level.teams[team].captain ) {
+	if ( ent == level.teams[teamNum].captain ) {
 		return qtrue;
 	}
 
@@ -81,6 +80,68 @@ int G_IsCoaching( gentity_t *ent ) {
 	}
 
 	return -1;
+}
+
+void Cmd_TeamMute_f( gentity_t *ent ) {
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	if ( !G_IsTeamOwner( ent ) ) {
+		trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
+		return;
+	}
+
+	if ( level.teams[teamNum].muted ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Team is already muted.\n\"" );
+		return;
+	}
+
+	show_string( va( "print \"%s" S_COLOR_WHITE " muted the %s.\n\"",
+	                 level.teams[teamNum].captain->client->pers.netname, level.teams[teamNum].name ),
+	             arenaNum );
+
+	level.teams[teamNum].muted = 1;
+}
+
+void Cmd_TeamUnmute_f( gentity_t *ent ) {
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	if ( !G_IsTeamOwner( ent ) ) {
+		trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
+		return;
+	}
+
+	if ( !level.teams[teamNum].muted ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Team is already unmuted.\n\"" );
+		return;
+	}
+
+	show_string( va( "print \"%s" S_COLOR_WHITE " unmuted the %s.\n\"",
+	                 level.teams[teamNum].captain->client->pers.netname, level.teams[teamNum].name ),
+	             arenaNum );
+
+	level.teams[teamNum].muted = 0;
 }
 
 void G_ResetTimeouts( int teamNum ) {
