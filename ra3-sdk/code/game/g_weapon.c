@@ -809,3 +809,23 @@ void FireWeapon( gentity_t *ent ) {
 		break;
 	}
 }
+
+/*
+===============
+G_SetWeaponDefaults
+===============
+*/
+void G_SetWeaponDefaults() {
+	level.missileInfo[WP_PLASMAGUN].damage = 20;
+	level.missileInfo[WP_PLASMAGUN].splashDamage = 15;
+	level.missileInfo[WP_PLASMAGUN].splashRadius = 20;
+	level.missileInfo[WP_GRENADE_LAUNCHER].damage = 100;
+	level.missileInfo[WP_GRENADE_LAUNCHER].splashDamage = 100;
+	level.missileInfo[WP_GRENADE_LAUNCHER].splashRadius = 150;
+	level.missileInfo[WP_ROCKET_LAUNCHER].damage = 100;
+	level.missileInfo[WP_ROCKET_LAUNCHER].splashDamage = 100;
+	level.missileInfo[WP_ROCKET_LAUNCHER].splashRadius = 120;
+	level.missileInfo[WP_BFG].damage = 100;
+	level.missileInfo[WP_BFG].splashDamage = 100;
+	level.missileInfo[WP_BFG].splashRadius = 120;
+}
