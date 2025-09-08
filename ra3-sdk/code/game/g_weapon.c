@@ -776,10 +776,14 @@ void FireWeapon( gentity_t *ent ) {
 		weapon_supershotgun_fire( ent );
 		break;
 	case WP_MACHINEGUN:
-		if ( g_gametype.integer != GT_TEAM ) {
-			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_DAMAGE );
+		if ( level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.excessive ) {
+			Bullet_Fire( ent, MACHINEGUN_SPREAD, 45 );
 		} else {
-			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_TEAM_DAMAGE );
+			if ( g_gametype.integer != GT_TEAM ) {
+				Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_DAMAGE );
+			} else {
+				Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_TEAM_DAMAGE );
+			}
 		}
 		break;
 	case WP_GRENADE_LAUNCHER:
