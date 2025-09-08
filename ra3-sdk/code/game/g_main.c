@@ -364,9 +364,13 @@ G_UpdateCvars
 =================
 */
 void G_UpdateCvars( void ) {
-	int			i;
+	int i;
 	cvarTable_t	*cv;
-	qboolean remapped = qfalse;
+	qboolean remapped;
+	int unknown;
+
+	remapped = qfalse;
+	unknown = 0;
 
 	for ( i = 0, cv = gameCvarTable ; i < gameCvarTableSize ; i++, cv++ ) {
 		if ( cv->vmCvar ) {
@@ -374,6 +378,10 @@ void G_UpdateCvars( void ) {
 
 			if ( cv->modificationCount != cv->vmCvar->modificationCount ) {
 				cv->modificationCount = cv->vmCvar->modificationCount;
+
+				if ( cv->vmCvar == &g_timelimit && g_timelimit.integer == 0 ) {
+					trap_Cvar_Set( "g_timeleft", "0" );
+				}
 
 				if ( cv->trackChange ) {
 					trap_SendServerCommand( -1, va("print \"Server: %s changed to %s\n\"", 
