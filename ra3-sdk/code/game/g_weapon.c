@@ -386,6 +386,8 @@ void Weapon_RocketLauncher_Fire (gentity_t *ent) {
 	m->splashDamage *= s_quadFactor;
 
 //	VectorAdd( m->s.pos.trDelta, ent->client->ps.velocity, m->s.pos.trDelta );	// "real" physics
+
+	G_SetStat(ent, TS_RLSHOT, 1);
 }
 
 
