@@ -60,7 +60,28 @@ qboolean G_IsTeamOwner( gentity_t *ent ) {
 	return qfalse;
 }
 
-int G_IsCoaching( gentity_t *ent ) { return 0; }
+int G_IsCoaching( gentity_t *ent ) {
+	int i;
+	int arenaNum;
+	int teamNum;
+
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		teamNum = level.arenas[arenaNum].teams[i];
+
+		/* FIXME should be >= MAX_TEAMS */
+		if ( teamNum < 0 || teamNum > MAX_TEAMS ) {
+			continue;
+		}
+
+		if ( level.teams[teamNum].invites[ent - g_entities] == INVITE_COACH ) {
+			return teamNum;
+		}
+	}
+
+	return -1;
+}
 
 void G_ResetTimeouts( int teamNum ) {
 	int timeoutCount;
