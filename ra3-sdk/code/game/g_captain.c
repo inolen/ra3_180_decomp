@@ -144,6 +144,56 @@ void Cmd_TeamUnmute_f( gentity_t *ent ) {
 	level.teams[teamNum].muted = 0;
 }
 
+void Cmd_TeamCaptain_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+	int n;
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+	int clientNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+	n = strlen( arg );
+
+	if ( n ) {
+		if ( !G_IsTeamOwner( ent ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
+			return;
+		}
+
+		clientNum = atoi( arg );
+
+		if ( g_entities[clientNum].inuse && g_entities[clientNum].client &&
+		     g_entities[clientNum].client->pers.connected == CON_CONNECTED &&
+		     g_entities[clientNum].client->ps.persistant[PERS_TEAM] == ent->client->ps.persistant[PERS_TEAM] ) {
+			level.teams[teamNum].captain = &g_entities[clientNum];
+
+			show_string( va( "print \"%s" S_COLOR_WHITE " is now the team captain of the %s.\n\"",
+			                 level.teams[teamNum].captain->client->pers.netname, level.teams[teamNum].name ),
+			             arenaNum );
+		} else {
+			trap_SendServerCommand( ent - g_entities, "print \"Invalid client.\n\"" );
+		}
+	} else {
+		if ( level.teams[teamNum].captain && level.teams[teamNum].captain->client ) {
+			trap_SendServerCommand( ent - g_entities,
+			                        va( "print \"The current team captain is %s" S_COLOR_WHITE ".\n\"",
+			                            level.teams[teamNum].captain->client->pers.netname ) );
+		} else {
+			trap_SendServerCommand( ent - g_entities, "print \"Your team does not have a team captain.\n\"" );
+		}
+	}
+}
+
 void G_ResetTimeouts( int teamNum ) {
 	int timeoutCount;
 	int timeoutSeconds;
