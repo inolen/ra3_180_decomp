@@ -1,9 +1,54 @@
 #include "g_local.h"
 
+qboolean G_IsTeamOwner( gentity_t *ent );
+
 /* .text = 0x000f203c */
-int G_IsCoaching( gentity_t *ent ) {
-	return 0;
+void Cmd_TeamName_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+	int n;
+	int coachedTeamNum;
+	int teamNum;
+	int arenaNum;
+
+	coachedTeamNum = G_IsCoaching( ent );
+	teamNum = coachedTeamNum >= 0 ? coachedTeamNum : ent->client->ps.persistant[PERS_TEAM];
+
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	if ( !G_IsTeamOwner( ent ) ) {
+		trap_SendServerCommand( ent - g_entities, "print \"You are not the team captain.\n\"" );
+		return;
+	}
+
+	if ( !level.arenas[arenaNum].settings.competitionmode ) {
+		trap_SendServerCommand( ent - g_entities, "print \"This command is restricted to competition mode.\n\"" );
+		return;
+	}
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+
+	n = strlen( arg );
+
+	if ( !n ) {
+		trap_SendServerCommand( ent - g_entities,
+		                        va( "print \"Current team name: %s.\n\"", level.teams[teamNum].name ) );
+	}
+
+	if ( n > MAX_TEAMNAME ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Teamname truncated to 32 characters.\n\"" );
+	}
+
+	strncpy( level.teams[teamNum].name, arg, MAX_TEAMNAME );
 }
+
+qboolean G_IsTeamOwner( gentity_t *ent ) { return qfalse; }
+
+int G_IsCoaching( gentity_t *ent ) { return 0; }
 
 void G_ResetTimeouts( int teamNum ) {
 	int timeoutCount;
@@ -18,5 +63,4 @@ void G_ResetTimeouts( int teamNum ) {
 	level.arenas[level.teams[teamNum].arena].timeoutSeconds = timeoutSeconds;
 }
 
-void G_NewTeamCaptain( gentity_t *ent ) {
-}
+void G_NewTeamCaptain( gentity_t *ent ) {}
