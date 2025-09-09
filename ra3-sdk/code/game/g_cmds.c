@@ -1769,6 +1769,37 @@ void Cmd_Chpass_f( gentity_t *ent ) {
 
 /*
 =================
+Cmd_Chname_f
+=================
+*/
+void Cmd_Chname_f( gentity_t *ent ) {
+	int argc;
+
+	/* FIXME unused */
+	argc = trap_Argc();
+	(void)argc;
+
+	if ( !g_trackPlayers.integer || !ent->client->pers.dbId ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Player tracking is not enabled on this server.\n\"" );
+		return;
+	}
+
+	if ( ent && ent->client ) {
+		ent->client->pers.trackName ^= 1;
+
+		if ( ent->client->pers.trackName ) {
+			trap_SendServerCommand(
+				ent - g_entities,
+				"print \"Your primary name will be set to your current name when you disconnect.\n\"" );
+		} else {
+			trap_SendServerCommand( ent - g_entities,
+			                        "print \"Your name will NOT be updated when you disconnect.\n\"" );
+		}
+	}
+}
+
+/*
+=================
 Cmd_PIP_f
 =================
 */
