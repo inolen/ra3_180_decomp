@@ -1922,41 +1922,124 @@ Cmd_PIP_f
 */
 void Cmd_PIP_f( gentity_t *ent ) {
 	char arg1[MAX_TOKEN_CHARS];
+	char pipCmd[MAX_TOKEN_CHARS];
 	char arg2[MAX_TOKEN_CHARS];
-	int i, cmd, clientNum;
+	int cmd;
+	int i;
+	int x;
+	int y;
+	int w;
+	int h;
+	int clientNum;
+	qboolean allow;
+	int spyeeNum;
+
+	cmd = -1;
 
 	trap_Argv( 1, arg1, sizeof( arg1 ) );
 
 	for ( i = 0; i < NUM_PIP_CMDS; i++ ) {
-		if ( Q_stricmp( arg1, pipNames[i] ) == 0 ) {
+		if ( !Q_stricmp( arg1, pipNames[i] ) ) {
 			cmd = i;
 			break;
 		}
 	}
 
-	if ( cmd < 0 || cmd >= NUM_PIP_CMDS ) {
+	/* FIXME should be >= NUM_PIP_CMDS */
+	if ( cmd < 0 || cmd > NUM_PIP_CMDS ) {
 		trap_SendServerCommand( ent - g_entities, "print \"Invalid PIP command.\n\"" );
 		return;
 	}
 
-	if ( cmd == 0 ) {
-		if ( !g_pipCompOnly.integer || !g_pipAllow.integer ) {
+	switch ( cmd ) {
+	case 0:
+		trap_Argv( 2, arg2, sizeof( arg2 ) );
+
+		clientNum = atoi( arg2 );
+
+		if ( !g_entities[clientNum].inuse || level.clients[clientNum].pers.connected != CON_CONNECTED ||
+		     level.clients[clientNum].ps.persistant[PERS_ARENA] != ent->client->ps.persistant[PERS_ARENA] ) {
+			trap_SendServerCommand( ent - g_entities,
+			                        "print \"Invalid client numer and/or not allowed to spectate that player.\n\"" );
 			return;
 		}
 
-		G_Printf( "FIXME PIP" );
-	} else if ( cmd == 1 ) {
+		if ( level.clients[clientNum].ps.persistant[PERS_TEAM] != ent->client->ps.persistant[PERS_TEAM] ) {
+			allow = qfalse;
+
+			if ( level.arenas[level.clients[clientNum].ps.persistant[PERS_ARENA]].settings.competitionmode &&
+			     level.teams[level.clients[clientNum].ps.persistant[PERS_TEAM]].invites[ent - g_entities] !=
+			         INVITE_NONE ) {
+				allow = qtrue;
+			}
+
+			if ( !allow ) {
+				trap_SendServerCommand(
+					ent - g_entities, "print \"Invalid client numer and/or not allowed to spectate that player.\n\"" );
+				return;
+			}
+		}
+
+		if ( !level.arenas[level.clients[clientNum].ps.persistant[PERS_ARENA]].settings.competitionmode &&
+		     g_pipCompOnly.integer ) {
+			trap_SendServerCommand( ent - g_entities,
+			                        "print \"The server admin has disabled PIP outside competition mode.\n\"" );
+			return;
+		}
+
+		if ( level.teams[level.clients[clientNum].ps.persistant[PERS_TEAM]].invites[ent - g_entities] == INVITE_COACH &&
+		     !( g_pipAllow.integer & 0x1 ) ) {
+			trap_SendServerCommand( ent - g_entities,
+			                        "print \"The server admin has disabled PIP for coach players.\n\"" );
+			return;
+		}
+
+		if ( level.teams[level.clients[clientNum].ps.persistant[PERS_TEAM]].invites[ent - g_entities] == INVITE_SPEC &&
+		     !( g_pipAllow.integer & 0x2 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"The server admin has disabled PIP for spectators.\n\"" );
+			return;
+		}
+
+		if ( trap_Argc() <= 3 ) {
+			x = y = 10;
+		} else {
+			trap_Argv( 3, arg2, sizeof( arg2 ) );
+			x = atoi( arg2 );
+
+			trap_Argv( 4, arg2, sizeof( arg2 ) );
+			y = atoi( arg2 );
+		}
+
+		if ( trap_Argc() <= 5 ) {
+			w = 200;
+			h = 150;
+		} else {
+			trap_Argv( 5, arg2, sizeof( arg2 ) );
+			w = atoi( arg2 );
+
+			trap_Argv( 6, arg2, sizeof( arg2 ) );
+			h = atoi( arg2 );
+		}
+
+		G_ClientSpy( ent - g_entities, clientNum, 1 );
+
+		sprintf( pipCmd, "pip %d %d %d %d %d %d", cmd, clientNum, x, y, w, h );
+		trap_SendServerCommand( ent - g_entities, pipCmd );
+		break;
+
+	case 1:
 		trap_Argv( 2, arg2, sizeof( arg2 ) );
-		clientNum = atoi( arg2 );
-		G_ClientSpy( ent - g_entities, clientNum, 0 );
-#if 0
-		pcVar4 = ConcatArgs(2);
-		sprintf(local_810,"pip %d %s",1,pcVar4);
-		trap_SendServerCommand(ent - g_entities, local_810);
-#endif
-	} else {
+		spyeeNum = atoi( arg2 );
+		G_ClientSpy( ent - g_entities, spyeeNum, 0 );
+
+		sprintf( pipCmd, "pip %d %s", cmd, ConcatArgs( 2 ) );
+		trap_SendServerCommand( ent - g_entities, pipCmd );
+		break;
+
+	default:
 		trap_SendServerCommand( ent - g_entities,
 		                        va( "print \"ERROR: Unexpected pip command from client: %d.\n\"", cmd ) );
+		break;
 	}
 }
 
@@ -1971,7 +2054,7 @@ void G_ClientSpy( int entityNum, int clientNum, int unknown ) {
 	} else if ( !g_entities[entityNum].inuse || level.clients[clientNum].pers.connected != CON_CONNECTED ) {
 		trap_SendServerCommand( entityNum, "print \"G_ClientSpy: Invalid client state.\n\"" );
 	} else {
-		/* trap_ClientSpy(entityNum, clientNum, unknown); */
+		trap_ClientSpy(entityNum, clientNum, unknown);
 	}
 }
 
