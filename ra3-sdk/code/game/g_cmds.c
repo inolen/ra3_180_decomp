@@ -1683,6 +1683,38 @@ void Cmd_SetViewpos_f( gentity_t *ent ) {
 
 /*
 =================
+Cmd_ReferencedPaks_f
+=================
+*/
+void Cmd_ReferencedPaks_f( gentity_t *ent ) {
+	char paks[MAX_TOKEN_CHARS];
+	char buf[MAX_TOKEN_CHARS];
+	int i, j, len;
+
+	trap_Cvar_VariableStringBuffer( "sv_referencedpaknames", paks, sizeof( paks ) );
+
+	len = strlen( paks );
+	j = 0;
+
+	for ( i = 0; i < len; i++ ) {
+		if ( paks[i] == ' ' ) {
+			if ( paks[i + 1] && paks[i + 1] != ' ' ) {
+				buf[j++] = '\n';
+			}
+		} else {
+			buf[j++] = paks[i];
+		}
+	}
+
+	buf[j] = 0;
+
+	trap_SendServerCommand( ent - g_entities, va( "print \"" S_COLOR_CYAN "Referenced Pakfiles:\n" S_COLOR_YELLOW
+	                                              "--------------------\n" S_COLOR_WHITE "%s\n\"",
+	                                              buf ) );
+}
+
+/*
+=================
 Cmd_NextMap_f
 =================
 */
