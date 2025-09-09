@@ -2113,6 +2113,23 @@ void Cmd_PIPSetSpec_f( gentity_t *ent ) {
 
 /*
 =================
+Cmd_PipStop_f
+=================
+*/
+void Cmd_PipStop_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+	int spyeeNum;
+
+	spyeeNum = -1;
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+	spyeeNum = atoi( arg );
+
+	G_ClientSpy( ent - g_entities, spyeeNum, 0 );
+}
+
+/*
+=================
 Cmd_Stats_f
 =================
 */
