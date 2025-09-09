@@ -2061,6 +2061,58 @@ void G_ClientSpy( int spyerNum, int spyeeNum, int unknown ) {
 
 /*
 =================
+Cmd_PIPSetSpec_f
+=================
+*/
+void Cmd_PIPSetSpec_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+	int newClient;
+	int oldClient;
+	int window;
+	int unknown;
+
+	newClient = -1;
+
+	/* FIXME unused */
+	unknown = 0;
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+	window = atoi( arg );
+
+	trap_Argv( 2, arg, sizeof( arg ) );
+	newClient = atoi( arg );
+
+	/* FIXME should be >= MAX_CLIENTS */
+	if ( newClient < 0 || newClient > MAX_CLIENTS || !g_entities[newClient].inuse ||
+	     level.clients[newClient].pers.connected != CON_CONNECTED ||
+	     level.clients[newClient].sess.sessionTeam == TEAM_SPECTATOR ||
+	     level.clients[newClient].ps.persistant[PERS_ARENA] != ent->client->ps.persistant[PERS_ARENA] ) {
+		trap_SendServerCommand( ent - g_entities, va( "print \"Invalid client: %d.\n\"", newClient ) );
+		return;
+	}
+
+	if ( ent->client->sess.sessionTeam != TEAM_SPECTATOR ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid state for command, you are not spectating." );
+		return;
+	}
+
+	if ( level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.competitionmode &&
+	     level.teams[level.clients[newClient].ps.persistant[PERS_TEAM]].invites[ent - g_entities] == INVITE_NONE ) {
+		trap_SendServerCommand(
+			ent - g_entities, va( "print \"Not allowed to spectate client %d. Ask for a specinvite.\n\"", newClient ) );
+		return;
+	}
+
+	oldClient = ent->client->sess.spectatorClient;
+	ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+	ent->client->sess.spectatorClient = newClient;
+
+	trap_SendServerCommand( ent - g_entities, va( "print \"Tracking %s\n\"", level.clients[newClient].pers.netname ) );
+	trap_SendServerCommand( ent - g_entities, va( "pip %d %d %d", 7, window, oldClient ) );
+}
+
+/*
+=================
 Cmd_Stats_f
 =================
 */
