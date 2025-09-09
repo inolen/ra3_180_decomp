@@ -783,6 +783,8 @@ qboolean SpotWouldTelefrag( gentity_t *spot );
 //
 // g_svcmds.c
 //
+void G_Pause( int arenaNum );
+
 qboolean	ConsoleCommand( void );
 void G_ProcessIPBans(void);
 char *G_FilterPacket (char *from);

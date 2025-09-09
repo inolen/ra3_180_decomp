@@ -634,6 +634,19 @@ void Svcmd_Adm_CP_f() {
 	trap_SendServerCommand( clientNum, va( "cpi 2 \"%s\"", arg ) );
 }
 
+/*
+===================
+G_Pause
+===================
+*/
+void G_Pause( int arenaNum ) {
+	level.arenas[arenaNum].resumeState = level.arenas[arenaNum].state;
+	level.arenas[arenaNum].state = ROUND_PAUSED;
+	level.arenas[arenaNum].pauseTime = level.time;
+	level.arenas[arenaNum].paused = 1;
+	set_arena_configstring( arenaNum );
+}
+
 char	*ConcatArgs( int start );
 
 /*
