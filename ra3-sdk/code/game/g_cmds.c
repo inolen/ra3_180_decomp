@@ -1800,6 +1800,60 @@ void Cmd_Chname_f( gentity_t *ent ) {
 
 /*
 =================
+Cmd_Timeout_f
+=================
+*/
+void Cmd_Timeout_f( gentity_t *ent ) {
+	int argc;
+	int teamNum;
+	int arenaNum;
+
+	argc = trap_Argc();
+
+	if ( argc == 1 && ent && ent->client ) {
+		teamNum = ent->client->ps.persistant[PERS_TEAM];
+		arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+		if ( level.teams[teamNum].timeoutsRemaining < 1 ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Your team is out of timeouts.\n\"" );
+			return;
+		}
+
+		/* FIXME should be MAX_ARENAS */
+		if ( arenaNum < 1 || arenaNum > 1024 ) {
+			trap_SendServerCommand( ent - g_entities, va( "print \"Invalid arena: %d.\n\"", arenaNum ) );
+			return;
+		}
+
+		if ( !level.arenas[arenaNum].settings.competitionmode ) {
+			trap_SendServerCommand( ent - g_entities, "print \"You can only timeout in competition mode.\n\"" );
+			return;
+		}
+
+		if ( level.arenas[arenaNum].state != ROUND_RUNNING ) {
+			trap_SendServerCommand( ent - g_entities, "print \"You can't pause right now.\n\"" );
+			return;
+		}
+
+		if ( !level.arenas[arenaNum].paused ) {
+			G_Pause( arenaNum );
+
+			level.teams[ent->client->ps.persistant[PERS_TEAM]].timeoutsRemaining--;
+			level.arenas[arenaNum].timeoutTeam = teamNum;
+
+			trap_SendServerCommand( ent - g_entities,
+			                        va( "print \"Game in arena %d paused. Your team has %d timeouts remaining.\n\"",
+			                            arenaNum, level.teams[teamNum].timeoutsRemaining ) );
+		} else {
+			trap_SendServerCommand( ent - g_entities, va( "Game in arena %d is already paused.\n", arenaNum ) );
+		}
+	} else {
+		trap_SendServerCommand( ent - g_entities, "Invalid numer of arguments: timeout\n" );
+	}
+}
+
+/*
+=================
 Cmd_PIP_f
 =================
 */
