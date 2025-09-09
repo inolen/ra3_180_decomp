@@ -2048,13 +2048,14 @@ void Cmd_PIP_f( gentity_t *ent ) {
 G_ClientSpy
 =================
 */
-void G_ClientSpy( int entityNum, int clientNum, int unknown ) {
-	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
-		trap_SendServerCommand( entityNum, "print \"G_ClientSpy: Invalid client number.\n\"" );
-	} else if ( !g_entities[entityNum].inuse || level.clients[clientNum].pers.connected != CON_CONNECTED ) {
-		trap_SendServerCommand( entityNum, "print \"G_ClientSpy: Invalid client state.\n\"" );
+void G_ClientSpy( int spyerNum, int spyeeNum, int unknown ) {
+	/* FIXME should be >= MAX_CLIENTS */
+	if ( spyeeNum < 0 || spyeeNum > MAX_CLIENTS ) {
+		trap_SendServerCommand( spyerNum, "print \"G_ClientSpy: Invalid client number.\n\"" );
+	} else if ( !g_entities[spyeeNum].inuse || level.clients[spyeeNum].pers.connected != CON_CONNECTED ) {
+		trap_SendServerCommand( spyerNum, "print \"G_ClientSpy: Invalid client state.\n\"" );
 	} else {
-		trap_ClientSpy(entityNum, clientNum, unknown);
+		trap_ClientSpy(spyerNum, spyeeNum, unknown);
 	}
 }
 

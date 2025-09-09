@@ -644,7 +644,7 @@ void Cmd_Score_f (gentity_t *ent);
 void StopFollowing( gentity_t *ent );
 void BroadcastTeamChange( gclient_t *client, int oldTeam );
 void SetTeam( gentity_t *ent, char *s );
-void G_ClientSpy( int entityNum, int clientNum, int unknown );
+void G_ClientSpy( int spyerNum, int spyeeNum, int unknown );
 
 //
 // g_items.c
