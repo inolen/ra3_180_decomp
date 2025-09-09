@@ -23,6 +23,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "g_local.h"
 
+#include "../lua/lauxlib.h"
+#include "../lua/lualib.h"
+
 level_locals_t	level;
 
 typedef struct {
@@ -399,6 +402,34 @@ void G_UpdateCvars( void ) {
 	if (remapped) {
 		G_RemapTeamShaders();
 	}
+}
+
+/*
+============
+G_LoadLua
+============
+*/
+int G_LoadLua( char *path ) {
+	char *buf;
+	fileHandle_t f;
+	int len;
+	int ret;
+
+	buf = NULL;
+	len = trap_FS_FOpenFile( path, &f, FS_READ );
+
+	if ( len <= 0 ) {
+		return -1;
+	}
+
+	buf = malloc( len );
+	trap_FS_Read( buf, len, f );
+	trap_FS_FCloseFile( f );
+
+	ret = luaL_loadbuffer( level.lua, buf, len, path );
+	free( buf );
+
+	return ret;
 }
 
 /*
