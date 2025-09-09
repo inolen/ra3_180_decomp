@@ -1725,6 +1725,50 @@ void Cmd_NextMap_f( gentity_t *ent ) {
 
 /*
 =================
+Cmd_Chpass_f
+=================
+*/
+void Cmd_Chpass_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+	int argc;
+
+	argc = trap_Argc();
+
+	if ( !g_trackPlayers.integer || !ent->client->pers.dbId ) {
+		trap_SendServerCommand( ent - g_entities, "print \"Player tracking is not enabled on this server.\n\"" );
+		return;
+	}
+
+	if ( argc == 2 && ent && ent->client ) {
+		int len = 0;
+
+		memset( arg, 0, sizeof( arg ) );
+		trap_Argv( 1, arg, sizeof( arg ) );
+
+		if ( !arg[0] ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Can't set empty password.\n\"" );
+			return;
+		}
+
+		len = strlen( arg );
+
+		if ( len > 8 || len < 4 ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Password must be between 4 and 8 characters.\n\"" );
+			return;
+		}
+
+		memcpy( ent->client->pers.password, arg, len );
+
+		trap_SendServerCommand( ent - g_entities,
+		                        "print \"Password has been set and will be updated when you disconnect.\n\"" );
+	} else if ( ent && ent->client ) {
+		trap_SendServerCommand( ent - g_entities,
+		                        va( "print \"Current password is '%s'.\n\"", ent->client->pers.password ) );
+	}
+}
+
+/*
+=================
 Cmd_PIP_f
 =================
 */
