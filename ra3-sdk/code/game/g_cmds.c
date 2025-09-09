@@ -1854,6 +1854,50 @@ void Cmd_Timeout_f( gentity_t *ent ) {
 
 /*
 =================
+Cmd_Timein_f
+=================
+*/
+void Cmd_Timein_f( gentity_t *ent ) {
+	int argc;
+	int teamNum;
+	int arenaNum;
+
+	argc = trap_Argc();
+
+	if ( argc == 1 && ent && ent->client ) {
+		teamNum = ent->client->ps.persistant[PERS_TEAM];
+		arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+		/* FIXME should be MAX_ARENAS */
+		if ( arenaNum < 1 || arenaNum > 1024 ) {
+			trap_SendServerCommand( ent - g_entities, va( "print \"Invalid arena: %d.\n\"", arenaNum ) );
+			return;
+		}
+
+		if ( !level.arenas[arenaNum].settings.competitionmode ) {
+			trap_SendServerCommand( ent - g_entities, "print \"You can only timein in competition mode.\n\"" );
+			return;
+		}
+
+		if ( level.arenas[arenaNum].timeoutTeam != teamNum ) {
+			trap_SendServerCommand( ent - g_entities, "print \"You can\'t timein the other teams timeout.\n\"" );
+			return;
+		}
+
+		if ( level.arenas[arenaNum].paused ) {
+			G_UnPause( arenaNum );
+
+			trap_SendServerCommand( ent - g_entities, va( "print \"Game in arena %d unpaused.\n\"", arenaNum ) );
+		} else {
+			trap_SendServerCommand( ent - g_entities, va( "Game in arena %d is not paused.\n", arenaNum ) );
+		}
+	} else {
+		trap_SendServerCommand( ent - g_entities, "Invalid numer of arguments: timeout\n" );
+	}
+}
+
+/*
+=================
 Cmd_PIP_f
 =================
 */
