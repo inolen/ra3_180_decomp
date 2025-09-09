@@ -1898,6 +1898,25 @@ void Cmd_Timein_f( gentity_t *ent ) {
 
 /*
 =================
+Cmd_Start_f
+=================
+*/
+void Cmd_Start_f( gentity_t *ent ) {
+	if ( !ent->client ) {
+		return;
+	}
+
+	if ( ent->client->ps.persistant[PERS_ARENA] ) {
+		send_teams_to_player( ent );
+
+		if ( ent->client->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) {
+			SelectTeamMessage( ent );
+		}
+	}
+}
+
+/*
+=================
 Cmd_PIP_f
 =================
 */
