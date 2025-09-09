@@ -835,7 +835,7 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, char *chatText ) {
 Cmd_Ignore_f
 ==================
 */
-void Cmd_Ignore_f( gentity_t *ent ) {
+static void Cmd_Ignore_f( gentity_t *ent ) {
 	char arg[MAX_TOKEN_CHARS];
 	int clientNum;
 	int i;
@@ -2130,102 +2130,270 @@ void Cmd_PipStop_f( gentity_t *ent ) {
 
 /*
 =================
-Cmd_Stats_f
-=================
-*/
-void Cmd_Stats_f( gentity_t *ent ) {
-/*
-	int max, n, i;
-
-	max = trap_AAS_PointReachabilityAreaIndex( NULL );
-
-	n = 0;
-	for ( i = 0; i < max; i++ ) {
-		if ( ent->client->areabits[i >> 3] & (1 << (i & 7)) )
-			n++;
-	}
-
-	//trap_SendServerCommand( ent-g_entities, va("print \"visited %d of %d areas\n\"", n, max));
-	trap_SendServerCommand( ent-g_entities, va("print \"%d%% level coverage\n\"", n * 100 / max));
-*/
-}
-
-/*
-=================
 ClientCommand
 =================
 */
 void ClientCommand( int clientNum ) {
+	char cmd[MAX_TOKEN_CHARS];
 	gentity_t *ent;
-	char	cmd[MAX_TOKEN_CHARS];
+	int sessionKey;
 
 	ent = g_entities + clientNum;
+
 	if ( !ent->client ) {
 		return;		// not fully in game yet
 	}
 
+	sessionKey = ent->client->pers.sessionKey;
 
 	trap_Argv( 0, cmd, sizeof( cmd ) );
 
-	if (Q_stricmp (cmd, "say") == 0) {
-		Cmd_Say_f (ent, SAY_WORLD, qfalse);
+	if (ent->client->pers.connected != CON_CONNECTED) {
 		return;
 	}
-	if (Q_stricmp (cmd, "say_team") == 0) {
-		Cmd_Say_f (ent, SAY_TEAM, qfalse);
+
+	if ( !Q_stricmp( cmd, "say" ) ) {
+		Cmd_Say_f( ent, SAY_ARENA, qfalse );
 		return;
 	}
-	if (Q_stricmp (cmd, "tell") == 0) {
-		Cmd_Tell_f ( ent );
+	if ( !Q_stricmp( cmd, "say_team" ) ) {
+		Cmd_Say_f( ent, SAY_TEAM, qfalse );
 		return;
 	}
-	if (Q_stricmp (cmd, "score") == 0) {
-		Cmd_Score_f (ent);
+	if ( !Q_stricmp( cmd, "say_world" ) ) {
+		Cmd_Say_f( ent, SAY_WORLD, qfalse );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "say_coach" ) ) {
+		Cmd_Say_f( ent, SAY_COACH, qfalse );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "tell" ) ) {
+		Cmd_Tell_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "score" ) ) {
+		Cmd_Score_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "stats" ) ) {
+		Cmd_Stats_f( ent, 1 );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "topshots" ) ) {
+		Cmd_TopShots_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adminmap" ) ) {
+		Cmd_AdminChangeMap_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "adminarena", sessionKey ) ) ) {
+		Cmd_AdminArena_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "moveto", sessionKey ) ) ) {
+		Cmd_MovetoArena_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "jointeam", sessionKey ) ) ) {
+		Cmd_JoinTeam_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "leaveteam", sessionKey ) ) ) {
+		Cmd_LeaveTeam_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "leavearena", sessionKey ) ) ) {
+		Cmd_LeaveArena_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "pl" ) ) {
+		Cmd_PLUpdate_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "start" ) ) {
+		Cmd_Start_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "upd_stats", sessionKey ) ) ) {
+		Cmd_UpdStats_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "aliases" ) ) {
+		Cmd_Aliases_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "players" ) ) {
+		Cmd_Players_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "ignore" ) ) {
+		Cmd_Ignore_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "pip", sessionKey ) ) ) {
+		Cmd_PIP_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "pipstop", sessionKey ) ) ) {
+		Cmd_PipStop_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "refpaks" ) ) {
+		Cmd_ReferencedPaks_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "next_map" ) ) {
+		Cmd_NextMap_f( ent );
 		return;
 	}
 
 	// ignore all other commands when at intermission
 	if (level.intermissiontime) {
-		Cmd_Say_f (ent, qfalse, qtrue);
 		return;
 	}
 
-	if (Q_stricmp (cmd, "give") == 0)
-		Cmd_Give_f (ent);
-	else if (Q_stricmp (cmd, "god") == 0)
-		Cmd_God_f (ent);
-	else if (Q_stricmp (cmd, "notarget") == 0)
-		Cmd_Notarget_f (ent);
-	else if (Q_stricmp (cmd, "noclip") == 0)
-		Cmd_Noclip_f (ent);
-	else if (Q_stricmp (cmd, "kill") == 0)
-		Cmd_Kill_f (ent);
-	else if (Q_stricmp (cmd, "levelshot") == 0)
-		Cmd_LevelShot_f (ent);
-	else if (Q_stricmp (cmd, "follow") == 0)
-		Cmd_Follow_f (ent);
-	else if (Q_stricmp (cmd, "follownext") == 0)
-		Cmd_FollowCycle_f (ent, 1);
-	else if (Q_stricmp (cmd, "followprev") == 0)
-		Cmd_FollowCycle_f (ent, -1);
-	else if (Q_stricmp (cmd, "team") == 0)
-		Cmd_Team_f (ent);
-	else if (Q_stricmp (cmd, "where") == 0)
-		Cmd_Where_f (ent);
-	else if (Q_stricmp (cmd, "callvote") == 0)
-		Cmd_CallVote_f (ent);
-	else if (Q_stricmp (cmd, "vote") == 0)
-		Cmd_Vote_f (ent);
-	else if (Q_stricmp (cmd, "callteamvote") == 0)
-		Cmd_CallTeamVote_f (ent);
-	else if (Q_stricmp (cmd, "teamvote") == 0)
-		Cmd_TeamVote_f (ent);
-	else if (Q_stricmp (cmd, "gc") == 0)
+	if ( !Q_stricmp( cmd, "ready" ) ) {
+		Cmd_CompReady_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "setspec", sessionKey ) ) ) {
+		Cmd_PIPSetSpec_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, encode_command( "propose", sessionKey ) ) ) {
+		Cmd_Propose_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "voteyes" ) ) {
+		Cmd_RA3Vote_f( ent, 1 );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "voteno" ) ) {
+		Cmd_RA3Vote_f( ent, 0 );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "specrevoke" ) ) {
+		Cmd_SpecRevoke_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "specwho" ) ) {
+		Cmd_SpecWho_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "specinvite" ) ) {
+		Cmd_SpecInvite_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "teamname" ) ) {
+		Cmd_TeamName_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "teamlock" ) ) {
+		Cmd_TeamLock_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "teamunlock" ) ) {
+		Cmd_TeamUnlock_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "teamkick" ) ) {
+		Cmd_TeamKick_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "teamcaptain" ) ) {
+		Cmd_TeamCaptain_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "teammute" ) ) {
+		Cmd_TeamMute_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "teamunmute" ) ) {
+		Cmd_TeamUnmute_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "timeout" ) ) {
+		Cmd_Timeout_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "timein" ) ) {
+		Cmd_Timein_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "teamcoach" ) ) {
+		Cmd_TeamCoach_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "chpass" ) ) {
+		Cmd_Chpass_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "chname" ) ) {
+		Cmd_Chname_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "give" ) ) {
+		Cmd_Give_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "god" ) ) {
+		Cmd_God_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "notarget" ) ) {
+		Cmd_Notarget_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "noclip" ) ) {
+		Cmd_Noclip_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "kill" ) ) {
+		Cmd_Kill_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "levelshot" ) ) {
+		Cmd_LevelShot_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "follow" ) ) {
+		Cmd_Follow_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "follownext" ) ) {
+		Cmd_FollowCycle_f( ent, 1 );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "followprev" ) ) {
+		Cmd_FollowCycle_f( ent, -1 );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "team" ) ) {
+		Cmd_Team_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "where" ) ) {
+		Cmd_Where_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "callvote" ) ) {
+		Cmd_CallVote_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "vote" ) ) {
+		Cmd_Vote_f( ent );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "gc" ) ) {
 		Cmd_GameCommand_f( ent );
-	else if (Q_stricmp (cmd, "setviewpos") == 0)
+		return;
+	}
+	if ( !Q_stricmp( cmd, "setviewpos" ) ) {
 		Cmd_SetViewpos_f( ent );
-	else if (Q_stricmp (cmd, "stats") == 0)
-		Cmd_Stats_f( ent );
-	else
-		trap_SendServerCommand( clientNum, va("print \"unknown cmd %s\n\"", cmd ) );
+		return;
+	}
+
+	trap_SendServerCommand( clientNum, va( "print \"unknown cmd %s\n\"", cmd ) );
 }
