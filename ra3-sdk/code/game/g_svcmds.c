@@ -613,6 +613,27 @@ void Svcmd_ForceTeam_f( void ) {
 	}
 }
 
+/*
+===================
+Svcmd_Adm_CP_f
+===================
+*/
+void Svcmd_Adm_CP_f() {
+	char arg[MAX_TOKEN_CHARS];
+	int clientNum;
+
+	if ( trap_Argc() == 3 ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		clientNum = atoi( arg );
+		trap_Argv( 2, arg, sizeof( arg ) );
+	} else {
+		clientNum = -1;
+		trap_Argv( 1, arg, sizeof( arg ) );
+	}
+
+	trap_SendServerCommand( clientNum, va( "cpi 2 \"%s\"", arg ) );
+}
+
 char	*ConcatArgs( int start );
 
 /*
