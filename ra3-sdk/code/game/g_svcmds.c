@@ -698,6 +698,40 @@ void Svcmd_Pause_f() {
 	}
 }
 
+/*
+===================
+Svcmd_UnPause_f
+===================
+*/
+void Svcmd_UnPause_f() {
+	char arg[MAX_TOKEN_CHARS];
+	int argc;
+	int arenaNum;
+
+	argc = trap_Argc();
+
+	if ( argc == 2 ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		arenaNum = atoi( arg );
+
+		/* FIXME should be >= MAX_ARENAS */
+		if ( arenaNum < 1 || arenaNum > 1024 ) {
+			Com_Printf( "Invalid arena: %d.\n", arenaNum );
+			return;
+		}
+
+		if ( level.arenas[arenaNum].paused ) {
+			G_UnPause( arenaNum );
+
+			Com_Printf( "Game in arena %d unpaused.\n", arenaNum );
+		} else {
+			Com_Printf( "Game in arena %d is not paused.\n", arenaNum );
+		}
+	} else {
+		Com_Printf( "Invalid numer of arguments: unpause <arena>\n" );
+	}
+}
+
 char	*ConcatArgs( int start );
 
 /*
