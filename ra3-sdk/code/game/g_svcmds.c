@@ -348,19 +348,19 @@ void G_ProcessIPBans(void)
 Svcmd_AddIP_f
 =================
 */
-void Svcmd_AddIP_f (void)
-{
-	char		str[MAX_TOKEN_CHARS];
+void Svcmd_AddIP_f( void ) {
+	char ip[MAX_TOKEN_CHARS];
+	char reason[MAX_TOKEN_CHARS];
 
-	if ( trap_Argc() < 2 ) {
-		G_Printf("Usage:  addip <ip-mask>\n");
+	if ( trap_Argc() < 3 ) {
+		G_Printf( "Usage:  addip <ip-mask> <reason>\n" );
 		return;
 	}
 
-	trap_Argv( 1, str, sizeof( str ) );
+	trap_Argv( 1, ip, sizeof( ip ) );
+	trap_Argv( 2, reason, sizeof( reason ) );
 
-	AddIP( str, NULL );
-
+	AddIP( ip, reason );
 }
 
 /*
