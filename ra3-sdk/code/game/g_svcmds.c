@@ -270,7 +270,7 @@ char *G_FilterPacket (char *from)
 AddIP
 =================
 */
-static void AddIP( char *str )
+static void AddIP( char *ip, char *reason )
 {
 #ifdef Q3_VM
 	int		i;
@@ -288,12 +288,32 @@ static void AddIP( char *str )
 		numIPFilters++;
 	}
 	
-	if (!StringToFilter (str, &ipFilters[i].mask, &ipFilters[i].compare))
+	if (!StringToFilter (ip, &ipFilters[i].mask, &ipFilters[i].compare))
 		ipFilters[i].compare = 0xffffffffu;
 
 	UpdateIPBans();
 #else
-/* FIXRA3 */
+	unsigned int mask;
+	unsigned int compare;
+	char *err;
+	char *q;
+
+	err = NULL;
+	q = NULL;
+
+	if ( !StringToFilter( ip, &mask, &compare ) ) {
+		G_LogPrintf( "StringToFilter failed.\n" );
+		return;
+	}
+
+	q = sqlite3_mprintf( "INSERT INTO %s (IP,IPMask,Compare,Reason) VALUES('%s', %d, %d, '%s')", tblNames[TBL_BANS], ip,
+	                     mask, compare, reason );
+	if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+		G_LogPrintf( "<DB> Query error: %s.\n", err );
+		sqlite3_free( q );
+		return;
+	}
+	sqlite3_free( q );
 #endif
 }
 
@@ -317,7 +337,7 @@ void G_ProcessIPBans(void)
 		while (*s == ' ')
 			*s++ = 0;
 		if (*t)
-			AddIP( t );
+			AddIP( t, NULL );
 		t = s;
 	}
 }
@@ -339,7 +359,7 @@ void Svcmd_AddIP_f (void)
 
 	trap_Argv( 1, str, sizeof( str ) );
 
-	AddIP( str );
+	AddIP( str, NULL );
 
 }
 
