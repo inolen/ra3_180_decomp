@@ -67,8 +67,8 @@ typedef struct ipFilter_s
 
 #define	MAX_IPFILTERS	1024
 
-static ipFilter_t	ipFilters[MAX_IPFILTERS];
-static int			numIPFilters;
+static ipFilter_t	ipFilters[MAX_IPFILTERS] __attribute((unused));
+static int			numIPFilters __attribute((unused));
 
 /*
 =================
@@ -403,8 +403,8 @@ void Svcmd_ListIP_f( void ) {
 Svcmd_RemoveIP_f
 =================
 */
-void Svcmd_RemoveIP_f (void)
-{
+void Svcmd_RemoveIP_f( void ) {
+#ifdef Q3_VM
 	ipFilter_t	f;
 	int			i;
 	char		str[MAX_TOKEN_CHARS];
@@ -424,14 +424,46 @@ void Svcmd_RemoveIP_f (void)
 			ipFilters[i].compare == f.compare) {
 			ipFilters[i].compare = 0xffffffffu;
 			G_Printf ("Removed.\n");
-#ifdef Q3_VM
 			UpdateIPBans();
-#endif
 			return;
 		}
 	}
 
 	G_Printf ( "Didn't find %s.\n", str );
+#else
+	char ip[MAX_TOKEN_CHARS];
+	unsigned int mask;
+	unsigned int compare;
+	char *err;
+	char *q;
+
+	err = NULL;
+	q = NULL;
+
+	if ( trap_Argc() < 2 ) {
+		G_Printf( "Usage:  removeip <ip-mask>\n" );
+		return;
+	}
+
+	trap_Argv( 1, ip, sizeof( ip ) );
+
+	if ( !StringToFilter( ip, &mask, &compare ) ) {
+		return;
+	}
+
+	q = sqlite3_mprintf( "DELETE FROM %s WHERE IPMask = %d AND Compare = %d", tblNames[TBL_BANS], mask, compare );
+	if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+		G_LogPrintf( "<DB> Query error: %s\n", err );
+	}
+	sqlite3_free( q );
+
+	/* FIXME Should be "Removed" */
+	if ( sqlite3_changes( level.db ) ) {
+		G_Printf( "Remoevd.\n" );
+	} else {
+		G_Printf( "Could not find %s.\n", ip );
+	}
+#endif
 }
 
 /*
