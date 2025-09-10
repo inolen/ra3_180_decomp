@@ -206,9 +206,63 @@ char *G_FilterPacket (char *from)
 			}
 		}
 	}
-#endif
 
 	return g_filterBan.integer ? "" : "You are banned from this server";
+#else
+	static char reason[255];
+
+	int i;
+	int ip;
+	byte octets[4];
+	char *s;
+	char *q;
+	char *err;
+	int rows;
+	int cols;
+	char **res;
+
+	q = NULL;
+	err = NULL;
+	rows = -1;
+	cols = -1;
+
+	for ( i = 0, s = from; *s && i < 4; i++, s++ ) {
+		octets[i] = 0;
+
+		while ( *s >= '0' && *s <= '9' ) {
+			octets[i] = octets[i] * 10 + ( *s - '0' );
+			s++;
+		}
+
+		if ( *s == '\0' || *s == ':' ) {
+			break;
+		}
+	}
+
+	ip = *(int *)octets;
+
+	memset( reason, 0, sizeof( reason ) );
+
+	q = sqlite3_mprintf( "SELECT IPMask,Compare,Reason FROM %s WHERE (IPMask & %d) = Compare", tblNames[TBL_BANS], ip );
+	if ( sqlite3_get_table( level.db, q, &res, &rows, &cols, &err ) ) {
+		G_LogPrintf( "<DB> Query error: %s\n", err );
+	}
+	sqlite3_free( q );
+
+	if ( rows && g_filterBan.integer ) {
+		if ( rows > 1 ) {
+			G_LogPrintf( "<DB> Warning: Multiple entries for IP.\n" );
+		}
+		Com_sprintf( reason, sizeof( reason ), "Banned: %s", res[cols + 2] );
+	}
+	if ( !rows && !g_filterBan.integer ) {
+		Com_sprintf( reason, sizeof( reason ), "Your IP is not on the allow list." );
+	}
+
+	sqlite3_free_table( res );
+
+	return reason;
+#endif
 }
 
 /*
