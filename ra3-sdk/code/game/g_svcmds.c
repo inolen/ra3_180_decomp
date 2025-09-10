@@ -574,9 +574,10 @@ Svcmd_ForceTeam_f
 forceteam <player> <team>
 ===================
 */
-void	Svcmd_ForceTeam_f( void ) {
-	gclient_t	*cl;
-	char		str[MAX_TOKEN_CHARS];
+void Svcmd_ForceTeam_f( void ) {
+	char str[MAX_TOKEN_CHARS];
+	gclient_t *cl;
+	gentity_t *ent;
 
 	// find the player
 	trap_Argv( 1, str, sizeof( str ) );
@@ -587,7 +588,29 @@ void	Svcmd_ForceTeam_f( void ) {
 
 	// set the team
 	trap_Argv( 2, str, sizeof( str ) );
-	SetTeam( &g_entities[cl - level.clients], str );
+	ent = &g_entities[cl - level.clients];
+
+	if ( !Q_stricmp( str, "spectator" ) || !Q_stricmp( str, "s" ) ) {
+		G_LeaveTeam( ent );
+		if ( ent && ent->client ) {
+			ent->client->ps.persistant[PERS_SCORE] = 0;
+		}
+		return;
+	}
+
+	if ( level.arenas[ent->client->ps.persistant[PERS_ARENA]].settings.type == AT_CLANARENA ) {
+		if ( !Q_stricmp( str, "red" ) || !Q_stricmp( str, "r" ) ) {
+			G_LeaveTeam( ent );
+			G_JoinTeam( ent, 1 );
+			return;
+		} else if ( !Q_stricmp( str, "blue" ) || !Q_stricmp( str, "b" ) ) {
+			G_LeaveTeam( ent );
+			G_JoinTeam( ent, 2 );
+			return;
+		}
+	} else {
+		G_Printf( "Can't force players to other than spectator in arenas that are not clan arena.\n" );
+	}
 }
 
 char	*ConcatArgs( int start );
