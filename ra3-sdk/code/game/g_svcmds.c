@@ -732,71 +732,112 @@ void Svcmd_UnPause_f() {
 	}
 }
 
-char	*ConcatArgs( int start );
-
 /*
 =================
 ConsoleCommand
 
 =================
 */
-qboolean	ConsoleCommand( void ) {
-	char	cmd[MAX_TOKEN_CHARS];
+char	*ConcatArgs( int start );
+
+qboolean ConsoleCommand( void ) {
+	char cmd[MAX_TOKEN_CHARS];
+	gentity_t *ent;
 
 	trap_Argv( 0, cmd, sizeof( cmd ) );
 
-	if ( Q_stricmp (cmd, "entitylist") == 0 ) {
+	if ( !Q_stricmp( cmd, "entitylist" ) ) {
 		Svcmd_EntityList_f();
 		return qtrue;
 	}
 
-	if ( Q_stricmp (cmd, "forceteam") == 0 ) {
+	if ( !Q_stricmp( cmd, "forceteam" ) ) {
 		Svcmd_ForceTeam_f();
 		return qtrue;
 	}
 
-	if (Q_stricmp (cmd, "game_memory") == 0) {
+	if ( !Q_stricmp( cmd, "game_memory" ) ) {
 		Svcmd_GameMem_f();
 		return qtrue;
 	}
 
-	if (Q_stricmp (cmd, "addbot") == 0) {
+	if ( !Q_stricmp( cmd, "addbot" ) ) {
 		Svcmd_AddBot_f();
 		return qtrue;
 	}
 
-	if (Q_stricmp (cmd, "botlist") == 0) {
+	if ( !Q_stricmp( cmd, "botlist" ) ) {
 		Svcmd_BotList_f();
 		return qtrue;
 	}
 
-	if (Q_stricmp (cmd, "abort_podium") == 0) {
+	if ( !Q_stricmp( cmd, "abort_podium" ) ) {
 		Svcmd_AbortPodium_f();
 		return qtrue;
 	}
 
-	if (Q_stricmp (cmd, "addip") == 0) {
+	if ( !Q_stricmp( cmd, "addip" ) ) {
 		Svcmd_AddIP_f();
 		return qtrue;
 	}
 
-	if (Q_stricmp (cmd, "removeip") == 0) {
+	if ( !Q_stricmp( cmd, "removeip" ) ) {
 		Svcmd_RemoveIP_f();
 		return qtrue;
 	}
 
-	if (Q_stricmp (cmd, "listip") == 0) {
-		trap_SendConsoleCommand( EXEC_NOW, "g_banIPs\n" );
+	if ( !Q_stricmp( cmd, "listip" ) ) {
+		Svcmd_ListIP_f();
 		return qtrue;
 	}
 
-	if (g_dedicated.integer) {
-		if (Q_stricmp (cmd, "say") == 0) {
-			trap_SendServerCommand( -1, va("print \"server: %s\"", ConcatArgs(1) ) );
+	if ( !Q_stricmp( cmd, "adm_cp" ) ) {
+		Svcmd_Adm_CP_f();
+		return qtrue;
+	}
+
+	if ( !Q_stricmp( cmd, "pause" ) ) {
+		Svcmd_Pause_f();
+		return qtrue;
+	}
+
+	if ( !Q_stricmp( cmd, "unpause" ) ) {
+		Svcmd_UnPause_f();
+		return qtrue;
+	}
+
+	if ( !Q_stricmp( cmd, "movenow" ) ) {
+		ent = NULL;
+
+		while ( ( ent = G_Find( ent, FOFS( classname ), "misc_portal_camera" ) ) ) {
+			G_Printf( "found one -- %f %f %f\n", ent->s.origin[0], ent->s.origin[1], ent->s.origin[2] );
+
+			ent->s.origin[0] += 20;
+			ent->s.origin[1] += 20;
+		}
+
+		while ( ( ent = G_Find( ent, FOFS( classname ), "misc_portal_surface" ) ) ) {
+			if ( ent->s.pos.trDuration == 186 ) {
+				continue;
+			}
+
+			G_Printf( "found one -- %f %f %f\n", ent->s.origin[0], ent->s.origin[1], ent->s.origin[2] );
+
+			ent->think = locateCamera;
+			ent->nextthink = level.time + 100;
+		}
+
+		return qtrue;
+	}
+
+	if ( g_dedicated.integer ) {
+		if ( Q_stricmp( cmd, "say" ) == 0 ) {
+			trap_SendServerCommand( -1, va( "print \"server: %s\"", ConcatArgs( 1 ) ) );
 			return qtrue;
 		}
+
 		// everything else will also be printed as a say command
-		trap_SendServerCommand( -1, va("print \"server: %s\"", ConcatArgs(0) ) );
+		trap_SendServerCommand( -1, va( "print \"server: %s\"", ConcatArgs( 0 ) ) );
 		return qtrue;
 	}
 
