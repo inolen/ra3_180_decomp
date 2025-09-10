@@ -365,6 +365,41 @@ void Svcmd_AddIP_f( void ) {
 
 /*
 =================
+Svcmd_ListIP_f
+=================
+*/
+void Svcmd_ListIP_f( void ) {
+#ifdef Q3_VM
+	trap_SendConsoleCommand( EXEC_NOW, "g_banIPs\n" );
+#else
+	char *err;
+	int rows;
+	int cols;
+	int i;
+	char **res;
+	char *q;
+
+	err = NULL;
+	rows = -1;
+	cols = -1;
+	q = NULL;
+
+	q = sqlite3_mprintf( "SELECT IP,Reason FROM %s", tblNames[TBL_BANS] );
+	if ( sqlite3_get_table( level.db, q, &res, &rows, &cols, &err ) ) {
+		G_LogPrintf( "<DB> Query error: %s\n", err );
+	}
+	sqlite3_free( q );
+
+	G_Printf( "%d bans found:\n", rows );
+
+	for ( i = 0; i < rows; i++ ) {
+		G_Printf( "%s \"%s\"\n", res[( i + 1 ) * cols], res[( i + 1 ) * cols + 1] );
+	}
+#endif
+}
+
+/*
+=================
 Svcmd_RemoveIP_f
 =================
 */
