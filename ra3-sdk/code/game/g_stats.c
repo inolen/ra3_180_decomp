@@ -304,7 +304,21 @@ void G_UpdateRanks( gentity_t *ent, int stat ) {
 	}
 }
 
-void G_SetStat( gentity_t *ent, int stat, int value ) {}
+void G_SetStat( gentity_t *ent, int stat, int value ) {
+	if ( !ent ) {
+		return;
+	}
+
+	if ( !ent->client ) {
+		return;
+	}
+
+	if ( level.arenas[ent->client->ps.persistant[PERS_ARENA]].state == ROUND_WARMUP ) {
+		return;
+	}
+
+	ent->client->pers.topStats[TS_ROUND][stat] += value;
+}
 
 void send_end_of_round_stats( int arenaNum ) {}
 
