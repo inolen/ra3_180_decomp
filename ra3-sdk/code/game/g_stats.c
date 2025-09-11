@@ -5,6 +5,18 @@ static int align __attribute__((unused)) = 1;
 
 /* .text = 0x0010e354 */
 void G_WriteSession( gclient_t *client ) {
+	char tmp[128];
+	char buf[MAX_TOKEN_CHARS];
+	int stat;
+	int i;
+	char *err;
+	int minutes;
+	char *q;
+	int stats[TS_NUM_STATS];
+
+	err = NULL;
+	q = NULL;
+
 	if ( !client ) {
 		return;
 	}
@@ -13,14 +25,53 @@ void G_WriteSession( gclient_t *client ) {
 		return;
 	}
 
-	int playTime = ( level.time - client->pers.enterTime ) / 60000;
+	minutes = ( level.time - client->pers.enterTime ) / 60000;
 
-	if ( playTime < g_statsThreshold.integer ) {
+	if ( minutes < g_statsThreshold.integer ) {
 		return;
 	}
 
-	/* FIXRA3 */
-	G_Printf( "G_WriteSession" );
+	memset( buf, 0, sizeof( buf ) );
+	memset( stats, 0, sizeof( stats ) );
+
+	for ( i = 0; i < TS_NUM_PERIODS; i++ ) {
+		for ( stat = 0; stat < TS_NUM_STATS; stat++ ) {
+			stats[stat] += client->pers.topStats[i][stat];
+		}
+	}
+
+	stats[TS_AWARDS1] = 0;
+	stats[TS_AWARDS1] |= ( (byte)client->ps.persistant[PERS_ACCURACY_COUNT] ) & 0xFF;
+	stats[TS_AWARDS1] |= ( (byte)client->ps.persistant[PERS_IMPRESSIVE_COUNT] << 8 ) & 0xFF00;
+	stats[TS_AWARDS1] |= ( (byte)client->ps.persistant[PERS_EXCELLENT_COUNT] << 16 ) & 0xFF0000;
+	stats[TS_AWARDS1] |= ( (byte)client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT] << 24 ) & 0xFF000000;
+
+	stats[TS_AWARDS2] = 0;
+	stats[TS_AWARDS2] = ( (byte)client->ps.persistant[PERS_HOLYSHIT_COUNT] ) & 0xFF;
+
+	i = 0;
+
+	for ( stat = 0; stat < TS_NUM_STATS; stat++ ) {
+		int n = 0;
+
+		memset( tmp, 0, sizeof( tmp ) );
+		sprintf( tmp, ",%d", stats[stat] );
+		n = strlen( tmp );
+
+		if ( i + n > sizeof( buf ) ) {
+			break;
+		}
+
+		memcpy( buf + i, tmp, n );
+		i += n;
+	}
+
+	q = sqlite3_mprintf( "INSERT INTO %s VALUES(%d, %d, %d %s)", tblNames[TBL_SESSIONS], client->pers.dbId, (int)time( 0 ),
+	                     minutes, buf );
+	if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+		G_LogPrintf( "<DB> Query error: %s\n", err );
+	}
+	sqlite3_free( q );
 }
 
 void G_UpdateRanks( gentity_t *ent, int stat ) {
