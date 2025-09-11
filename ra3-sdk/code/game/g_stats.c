@@ -74,6 +74,104 @@ void G_WriteSession( gclient_t *client ) {
 	sqlite3_free( q );
 }
 
+void WPToTS( int weapon, int *stats ) {
+	/* FIXME weird to check twice */
+	if ( !stats || !stats ) {
+		return;
+	}
+
+	switch ( weapon ) {
+	case WP_MACHINEGUN:
+		stats[0] = TS_MGHIT;
+		stats[1] = TS_MGSHOT;
+		break;
+	case WP_SHOTGUN:
+		stats[0] = TS_SGHIT;
+		stats[1] = TS_SGSHOT;
+		break;
+	case WP_GRENADE_LAUNCHER:
+		stats[0] = TS_GLHIT;
+		stats[1] = TS_GLSHOT;
+		break;
+	case WP_ROCKET_LAUNCHER:
+		stats[0] = TS_RLHIT;
+		stats[1] = TS_RLSHOT;
+		break;
+	case WP_LIGHTNING:
+		stats[0] = TS_LGHIT;
+		stats[1] = TS_LGSHOT;
+		break;
+	case WP_RAILGUN:
+		stats[0] = TS_RGHIT;
+		stats[1] = TS_RGSHOT;
+		break;
+	case WP_PLASMAGUN:
+		stats[0] = TS_PGHIT;
+		stats[1] = TS_PGSHOT;
+		break;
+	default:
+		stats[0] = -1;
+		stats[1] = -1;
+		break;
+	}
+}
+
+void TSToWPTS( int stat, int *stats, int *weapon ) {
+	if ( !stats || !weapon ) {
+		return;
+	}
+
+	switch ( stat ) {
+	case TS_MGSHOT:
+	case TS_MGHIT:
+		weapon[0] = WP_MACHINEGUN;
+		stats[0] = TS_MGHIT;
+		stats[1] = TS_MGSHOT;
+		break;
+	case TS_SGSHOT:
+	case TS_SGHIT:
+		weapon[0] = WP_SHOTGUN;
+		stats[0] = TS_SGHIT;
+		stats[1] = TS_SGSHOT;
+		break;
+	case TS_GLHIT:
+	case TS_GLSHOT:
+		weapon[0] = WP_GRENADE_LAUNCHER;
+		stats[0] = TS_GLHIT;
+		stats[1] = TS_GLSHOT;
+		break;
+	case TS_RLSHOT:
+	case TS_RLHIT:
+		weapon[0] = WP_ROCKET_LAUNCHER;
+		stats[0] = TS_RLHIT;
+		stats[1] = TS_RLSHOT;
+		break;
+	case TS_LGSHOT:
+	case TS_LGHIT:
+		weapon[0] = WP_LIGHTNING;
+		stats[0] = TS_LGHIT;
+		stats[1] = TS_LGSHOT;
+		break;
+	case TS_RGSHOT:
+	case TS_RGHIT:
+		weapon[0] = WP_RAILGUN;
+		stats[0] = TS_RGHIT;
+		stats[1] = TS_RGSHOT;
+		break;
+	case TS_PGSHOT:
+	case TS_PGHIT:
+		weapon[0] = WP_PLASMAGUN;
+		stats[0] = TS_PGHIT;
+		stats[1] = TS_PGSHOT;
+		break;
+	default:
+		weapon[0] = -1;
+		stats[0] = -1;
+		stats[1] = -1;
+		break;
+	}
+}
+
 void G_UpdateRanks( gentity_t *ent, int stat ) {
 }
 
