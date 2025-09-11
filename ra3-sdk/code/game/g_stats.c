@@ -3,6 +3,8 @@
 // FIXME unused
 static int align __attribute__((unused)) = 1;
 
+void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *hit, float *accuracy );
+
 /* .text = 0x0010e354 */
 void G_WriteSession( gclient_t *client ) {
 	char tmp[128];
@@ -173,19 +175,142 @@ void TSToWPTS( int stat, int *stats, int *weapon ) {
 }
 
 void G_UpdateRanks( gentity_t *ent, int stat ) {
+	int weapon;
+	int shot;
+	int hit;
+	float accuracy;
+	int stats[2];
+
+	if ( !ent ) {
+		return;
+	}
+
+	if ( !ent->client ) {
+		return;
+	}
+
+	if ( level.arenas[ent->client->ps.persistant[PERS_ARENA]].state == ROUND_WARMUP ) {
+		return;
+	}
+
+	TSToWPTS( stat, stats, &weapon );
+
+	if ( weapon < 0 ) {
+		return;
+	}
+
+	GetWeaponStats( ent, stats[1], stats[0], &shot, &hit, &accuracy );
+
+	// don't calculate shots until a threshold amount has been fired
+	if ( shot < 10 || ( stats[1] == TS_SGSHOT && shot < 110 ) ) {
+		return;
+	}
+
+	// ent is already inserted, adjust its position
+	if ( ent->client->pers.weaponRank[weapon] >= 0 ) {
+		qboolean swapped;
+		int rank;
+		int lowerRank;
+		int higherRank;
+		gentity_t *higherEnt;
+		gentity_t *lowerEnt;
+
+		swapped = qfalse;
+		rank = ent->client->pers.weaponRank[weapon];
+		lowerRank = MIN( rank + 1, MAX_CLIENTS );
+		higherRank = MAX( rank - 1, 0 );
+
+		if ( level.topShots[weapon][higherRank] && higherRank != rank ) {
+			int higherShot;
+			int higherHit;
+			float higherAccuracy;
+
+			GetWeaponStats( level.topShots[weapon][higherRank], stats[1], stats[0], &higherShot, &higherHit,
+			                &higherAccuracy );
+
+			if ( accuracy > higherAccuracy ) {
+				higherEnt = level.topShots[weapon][higherRank];
+
+				level.topShots[weapon][higherRank] = ent;
+				ent->client->pers.weaponRank[weapon] = higherRank;
+
+				level.topShots[weapon][rank] = higherEnt;
+				higherEnt->client->pers.weaponRank[weapon] = rank;
+
+				swapped = qtrue;
+			}
+		}
+
+		if ( !swapped ) {
+			if ( level.topShots[weapon][lowerRank] && lowerRank != rank ) {
+				int lowerShot;
+				int lowerHit;
+				float lowerAccuracy;
+
+				GetWeaponStats( level.topShots[weapon][lowerRank], stats[1], stats[0], &lowerShot, &lowerHit,
+				                &lowerAccuracy );
+
+				if ( accuracy < lowerAccuracy ) {
+					lowerEnt = level.topShots[weapon][lowerRank];
+
+					level.topShots[weapon][lowerRank] = ent;
+					ent->client->pers.weaponRank[weapon] = lowerRank;
+
+					level.topShots[weapon][rank] = lowerEnt;
+					lowerEnt->client->pers.weaponRank[weapon] = rank;
+
+					swapped = qtrue;
+				}
+			}
+		}
+	}
+	// insert ent into sorted topShots array
+	else {
+		int i;
+		int otherShot;
+		int otherHit;
+		float otherAccuracy;
+
+		for ( i = 0; i < MAX_CLIENTS; i++ ) {
+			// insert ent at the end
+			if ( !level.topShots[weapon][i] ) {
+				level.topShots[weapon][i] = ent;
+				ent->client->pers.weaponRank[weapon] = i;
+				return;
+			}
+
+			GetWeaponStats( level.topShots[weapon][i], stats[1], stats[0], &otherShot, &otherHit, &otherAccuracy );
+
+			// insert ent here
+			if ( accuracy >= otherAccuracy ) {
+				int j;
+
+				for ( j = MAX_CLIENTS - 1; j > i; j-- ) {
+					if ( level.topShots[weapon][j - 1] ) {
+						level.topShots[weapon][j] = level.topShots[weapon][j - 1];
+
+						if ( level.topShots[weapon][j]->client ) {
+							level.topShots[weapon][j]->client->pers.weaponRank[weapon] = j;
+						}
+					}
+				}
+
+				level.topShots[weapon][i] = ent;
+				ent->client->pers.weaponRank[weapon] = i;
+
+				break;
+			}
+		}
+	}
 }
 
-void G_SetStat( gentity_t *ent, int stat, int value ) {
-}
+void G_SetStat( gentity_t *ent, int stat, int value ) {}
 
-void send_end_of_round_stats( int arenaNum ) {
-}
+void send_end_of_round_stats( int arenaNum ) {}
 
-void G_SendEorSingle( gentity_t *ent ) {
-}
+void G_SendEorSingle( gentity_t *ent ) {}
 
-void G_SendStatsupdate( gentity_t *ent, int unknown ) {
-}
+void G_SendStatsupdate( gentity_t *ent, int unknown ) {}
 
 void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *hit, float *accuracy ) {
 	int i;
@@ -221,14 +346,10 @@ void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *
 	}
 }
 
-void Cmd_TopShots_f( gentity_t *ent ) {
-}
+void Cmd_TopShots_f( gentity_t *ent ) {}
 
-void Cmd_AccShots_f( gentity_t *ent ) {
-}
+void Cmd_AccShots_f( gentity_t *ent ) {}
 
-void Cmd_StatsAll_f( gentity_t *ent ) {
-}
+void Cmd_StatsAll_f( gentity_t *ent ) {}
 
-void Cmd_Stats_f( gentity_t *ent, int unknown ) {
-}
+void Cmd_Stats_f( gentity_t *ent, int unknown ) {}
