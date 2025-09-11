@@ -320,6 +320,112 @@ void G_SetStat( gentity_t *ent, int stat, int value ) {
 	ent->client->pers.topStats[TS_ROUND][stat] += value;
 }
 
+void G_SendEorSingleGiven( gentity_t *ent ) {
+	char buf[MAX_TOKEN_CHARS];
+	char tmp[MAX_TOKEN_CHARS];
+	int i;
+	int len;
+	int n;
+	int attacks;
+	int entries;
+	int skipped;
+
+	len = 0;
+	attacks = 0;
+	entries = 0;
+	skipped = 0;
+
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		if ( ent->client->pers.combatStats[i].damageGiven <= 0 ) {
+			continue;
+		}
+
+		if ( attacks < 6 ) {
+			if ( level.clients[i].pers.connected == CON_CONNECTED ) {
+				Com_sprintf( tmp, sizeof( tmp ), " %d %d %d", i,
+				             ent->client->pers.combatStats[i].damageGiven,
+				             ent->client->pers.combatStats[i].meansOfDeath );
+			} else {
+				Com_sprintf( tmp, sizeof( tmp ), " %d %d %d", -1,
+				             ent->client->pers.combatStats[i].damageGiven,
+				             ent->client->pers.combatStats[i].meansOfDeath );
+			}
+
+			n = strlen( tmp );
+
+			if ( n + len > (int)sizeof( buf ) ) {
+				break;
+			}
+
+			strcpy( buf + len, tmp );
+			len += n;
+
+			entries++;
+		} else {
+			skipped += ent->client->pers.combatStats[i].damageGiven;
+		}
+
+		attacks++;
+	}
+
+	if ( entries > 0 ) {
+		trap_SendServerCommand( ent - g_entities, va( "eors_g %d%s %d", entries, buf, skipped ) );
+	}
+}
+
+void G_SendEorSingleTaken( gentity_t *ent ) {
+	char buf[MAX_TOKEN_CHARS];
+	char tmp[MAX_TOKEN_CHARS];
+	int i;
+	int len;
+	int n;
+	int attacks;
+	int entries;
+	int skipped;
+
+	len = 0;
+	attacks = 0;
+	entries = 0;
+	skipped = 0;
+
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		if ( ent->client->pers.combatStats[i].damageTaken <= 0 ) {
+			continue;
+		}
+
+		if ( attacks < 6 ) {
+			if ( level.clients[i].pers.connected == CON_CONNECTED ) {
+				Com_sprintf( tmp, sizeof( tmp ), " %d %d %d", i,
+				             ent->client->pers.combatStats[i].damageTaken,
+				             ent->client->pers.combatStats[i].killedMe );
+			} else {
+				Com_sprintf( tmp, sizeof( tmp ), " %d %d %d", -1,
+				             ent->client->pers.combatStats[i].damageTaken,
+				             ent->client->pers.combatStats[i].killedMe );
+			}
+
+			n = strlen( tmp );
+
+			if ( n + len > (int)sizeof( buf ) ) {
+				break;
+			}
+
+			strcpy( buf + len, tmp );
+			len += n;
+
+			entries++;
+		} else {
+			skipped += ent->client->pers.combatStats[i].damageTaken;
+		}
+
+		attacks++;
+	}
+
+	if ( entries > 0 ) {
+		trap_SendServerCommand( ent - g_entities, va( "eors_t %d%s %d", entries, buf, skipped ) );
+	}
+}
+
 void send_end_of_round_stats( int arenaNum ) {}
 
 void G_SendEorSingle( gentity_t *ent ) {}
