@@ -499,28 +499,103 @@ void G_SendEorSingle( gentity_t *ent ) {
 	ent->client->pers.killerStats.sent = 1;
 }
 
-void G_SendStatsupdate( gentity_t *ent, int unknown ) {}
+void G_SendStatsupdate( gentity_t *ent, int unknown ) {
+	char buf[MAX_TOKEN_CHARS];
+	char tmp[MAX_TOKEN_CHARS];
+	int len;
+	int i;
+	int j;
+	int n;
+	int total;
+	gentity_t *other;
+
+	len = 0;
+
+	if ( unknown == 1 ) {
+		other = ent;
+	} else {
+		other = &g_entities[ent->client->ps.clientNum];
+	}
+
+	other->client->pers.topStats[TS_WARMUP][TS_AWARDS1] = 0;
+	other->client->pers.topStats[TS_WARMUP][TS_AWARDS1] |= ( (byte)other->client->ps.persistant[PERS_ACCURACY_COUNT] ) & 0xFF;
+	other->client->pers.topStats[TS_WARMUP][TS_AWARDS1] |= ( (byte)other->client->ps.persistant[PERS_IMPRESSIVE_COUNT] << 8 ) & 0xFF00;
+	other->client->pers.topStats[TS_WARMUP][TS_AWARDS1] |= ( (byte)other->client->ps.persistant[PERS_EXCELLENT_COUNT] << 16 ) & 0xFF0000;
+	other->client->pers.topStats[TS_WARMUP][TS_AWARDS1] |= ( (byte)other->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT] << 24 ) & 0xFF000000;
+
+	other->client->pers.topStats[TS_WARMUP][TS_AWARDS2] = 0;
+	other->client->pers.topStats[TS_WARMUP][TS_AWARDS2] = ( (byte)other->client->ps.persistant[PERS_HOLYSHIT_COUNT] ) & 0xFF;
+
+	{
+		for ( i = 0; i < TS_NUM_STATS; i++ ) {
+			total = 0;
+
+			if ( i != TS_AWARDS1 && i != TS_AWARDS2 ) {
+				for ( j = 0; j < TS_NUM_PERIODS; j++ ) {
+					total += other->client->pers.topStats[j][i];
+				}
+			} else {
+				total = other->client->pers.topStats[TS_WARMUP][i];
+			}
+
+			Com_sprintf( tmp, sizeof( tmp ), " %i", total );
+			n = strlen( tmp );
+
+			if ( len + n > (int)sizeof( buf ) ) {
+				break;
+			}
+
+			memcpy( buf + len, tmp, n );
+			len += n;
+		}
+
+		buf[len] = 0;
+	}
+
+	trap_SendServerCommand( ent - g_entities, va( "upd_stats_full %d%s", other - g_entities, buf ) );
+
+	{
+		memset( buf, 0, sizeof( buf ) );
+		len = 0;
+
+		for ( i = 0; i < WP_NUM_WEAPONS; i++ ) {
+			Com_sprintf( tmp, sizeof( tmp ), " %i", other->client->pers.weaponRank[i] );
+			n = strlen( tmp );
+
+			if ( len + n > (int)sizeof( buf ) ) {
+				break;
+			}
+
+			memcpy( buf + len, tmp, n );
+			len += n;
+		}
+
+		buf[len] = 0;
+	}
+
+	trap_SendServerCommand( ent - g_entities, va( "upd_stats_rank%s", buf ) );
+}
 
 void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *hit, float *accuracy ) {
 	int i;
 
-	for ( i = 0, *shot = 0; i < NUM_STAT_GROUPS; i++ ) {
-		*shot += ent->client->pers.stats[i][statShot];
+	for ( i = 0, *shot = 0; i < TS_NUM_PERIODS; i++ ) {
+		*shot += ent->client->pers.topStats[i][statShot];
 	}
 
-	for ( i = 0, *hit = 0; i < NUM_STAT_GROUPS; i++ ) {
-		*hit += ent->client->pers.stats[i][statHit];
+	for ( i = 0, *hit = 0; i < TS_NUM_PERIODS; i++ ) {
+		*hit += ent->client->pers.topStats[i][statHit];
 	}
 
-	if ( statHit == STAT_RL_HIT ) {
-		for ( i = 0; i < NUM_STAT_GROUPS; i++ ) {
-			*hit += ent->client->pers.stats[i][STAT_RL_SPLASHED];
+	if ( statHit == TS_RLHIT ) {
+		for ( i = 0; i < TS_NUM_PERIODS; i++ ) {
+			*hit += ent->client->pers.topStats[i][TS_RLSPLASH];
 		}
 	}
 
-	if ( statHit == STAT_GL_HIT ) {
-		for ( i = 0; i < NUM_STAT_GROUPS; i++ ) {
-			*hit += ent->client->pers.stats[i][STAT_GL_SPLASHED];
+	if ( statHit == TS_GLHIT ) {
+		for ( i = 0; i < TS_NUM_PERIODS; i++ ) {
+			*hit += ent->client->pers.topStats[i][TS_GLSPLASH];
 		}
 	}
 
