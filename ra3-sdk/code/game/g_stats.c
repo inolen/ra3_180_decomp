@@ -3,6 +3,7 @@
 // FIXME unused
 static int align __attribute__((unused)) = 1;
 
+void G_SendEorSingle( gentity_t *ent );
 void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *hit, float *accuracy );
 
 /* .text = 0x0010e354 */
@@ -426,7 +427,61 @@ void G_SendEorSingleTaken( gentity_t *ent ) {
 	}
 }
 
-void send_end_of_round_stats( int arenaNum ) {}
+void send_end_of_round_stats( int arenaNum ) {
+	int i;
+	int j;
+	gentity_t *ent;
+
+	// FIXME unused
+	j = 0;
+
+	for ( i = 0, ent = g_entities; i < level.maxclients; i++, ent++ ) {
+		if ( !ent->inuse ) {
+			continue;
+		}
+
+		if ( ent->client->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+
+		if ( ent->client->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) {
+			continue;
+		}
+
+		if ( ent->client->ps.persistant[PERS_ARENA] != arenaNum ) {
+			continue;
+		}
+
+		if ( ent->client->pers.killerStats.sent ) {
+			continue;
+		}
+
+		G_SendEorSingle( ent );
+	}
+
+	for ( i = 0, ent = g_entities; i < level.maxclients; i++, ent++ ) {
+		if ( !ent->inuse ) {
+			continue;
+		}
+
+		if ( ent->client->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+
+		if ( ent->client->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) {
+			continue;
+		}
+
+		if ( ent->client->ps.persistant[PERS_ARENA] != arenaNum ) {
+			continue;
+		}
+
+		ent->client->pers.killerStats.sent = 0;
+		ent->client->pers.killerStats.send = 0;
+
+		memset( &ent->client->pers.lastDamage, -1, sizeof( ent->client->pers.lastDamage ) );
+	}
+}
 
 void G_SendEorSingle( gentity_t *ent ) {}
 
