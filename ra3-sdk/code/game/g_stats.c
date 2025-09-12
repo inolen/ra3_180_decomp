@@ -483,7 +483,21 @@ void send_end_of_round_stats( int arenaNum ) {
 	}
 }
 
-void G_SendEorSingle( gentity_t *ent ) {}
+void G_SendEorSingle( gentity_t *ent ) {
+	G_SendEorSingleTaken( ent );
+	G_SendEorSingleGiven( ent );
+
+	if ( ent->client->pers.killerStats.send ) {
+		trap_SendServerCommand( ent - g_entities,
+		                        va( "killer_stats %d %d %d %d %d", ent->client->pers.killerStats.clientNum, ent->client->pers.killerStats.health,
+		                            ent->client->pers.killerStats.armor, ent->client->pers.combatStats[ent->client->pers.killerStats.clientNum].damageTaken,
+		                            ent->client->pers.killerStats.mod ) );
+	} else {
+		trap_SendServerCommand( ent - g_entities, "killer_stats -1" );
+	}
+
+	ent->client->pers.killerStats.sent = 1;
+}
 
 void G_SendStatsupdate( gentity_t *ent, int unknown ) {}
 
