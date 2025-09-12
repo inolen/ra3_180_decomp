@@ -1,8 +1,5 @@
 #include "g_local.h"
 
-// FIXME unused
-static int align __attribute__((unused)) = 1;
-
 void G_SendEorSingle( gentity_t *ent );
 void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *hit, float *accuracy );
 
@@ -618,6 +615,80 @@ float GetWeaponAcc( gentity_t *ent, int statShot, int statHit ) {
 	GetWeaponStats( ent, statShot, statHit, &shot, &hit, &accuracy );
 
 	return accuracy;
+}
+
+void TopShotsWp( gentity_t *ent, int weapon, int unknown ) {
+	// FIXME unused
+	static int align __attribute__((unused)) = 1;
+
+	char tmp[128];
+	char buf[MAX_TOKEN_CHARS];
+	int i;
+	int len;
+	int stats[2];
+
+	len = 0;
+
+	if ( !ent ) {
+		return;
+	}
+
+	memset( buf, 0, sizeof( buf ) );
+	WPToTS( weapon, stats );
+
+	if ( stats[0] < 0 || stats[1] < 0 ) {
+		return;
+	}
+
+	if ( unknown != 1 ) {
+		memcpy( buf, S_COLOR_YELLOW "NR Name                     Accuracy    Shots/Hits\n", 54 );
+		len = strlen( buf );
+	}
+
+	if ( level.topShots[weapon][0] ) {
+		for ( i = 0; unknown > 0 ? i < unknown : i < MAX_CLIENTS; i++ ) {
+			int n;
+			int shot;
+			int hit;
+			float accuracy;
+
+			n = 0;
+
+			// end of list
+			if ( !level.topShots[weapon][i] ) {
+				break;
+			}
+
+			GetWeaponStats( level.topShots[weapon][i], stats[1], stats[0], &shot, &hit, &accuracy );
+
+			memset( tmp, 0, sizeof( tmp ) );
+
+			if ( unknown == 1 ) {
+				sprintf( tmp, S_COLOR_GREEN "%-2.2s " S_COLOR_WHITE "%-18.18s         " S_COLOR_GREEN "%3d.%1d" S_COLOR_WHITE "\x01     " S_COLOR_GREEN "%4d" S_COLOR_WHITE "/" S_COLOR_GREEN "%-4d\n",
+				         WeapShort( weapon - 2 ), Q_StaticClean( level.topShots[weapon][i]->client->pers.netname ), (int)accuracy, (int)( ( accuracy - (int)( accuracy ) ) * 10.0f ), shot, hit );
+			} else {
+				sprintf( tmp, S_COLOR_GREEN "%2d "    S_COLOR_WHITE "%-18.18s         " S_COLOR_GREEN "%3d.%1d" S_COLOR_WHITE "\x01     " S_COLOR_GREEN "%4d" S_COLOR_WHITE "/" S_COLOR_GREEN "%-4d\n",
+				         i + 1, Q_StaticClean( level.topShots[weapon][i]->client->pers.netname ), (int)accuracy, (int)( ( accuracy - (int)( accuracy ) ) * 10.0f ), shot, hit );
+			}
+
+			n = strlen( tmp );
+
+			if ( len + n > sizeof( buf ) ) {
+				break;
+			}
+
+			memcpy( buf + len, tmp, n );
+			len += n;
+		}
+
+		trap_SendServerCommand( ent - g_entities, va( "stprint \"%s\"", buf ) );
+	} else {
+		if ( unknown == 1 ) {
+			trap_SendServerCommand( ent - g_entities, va( "print \"" S_COLOR_GREEN "%-2.2s " S_COLOR_WHITE "No rankings registered.\n\"", WeapShort( weapon - 2 ) ) );
+		} else {
+			trap_SendServerCommand( ent - g_entities, "print \"No rankings registered for this weapon.\n\"" );
+		}
+	}
 }
 
 void Cmd_TopShots_f( gentity_t *ent ) {}
