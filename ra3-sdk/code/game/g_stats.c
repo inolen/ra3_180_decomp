@@ -691,7 +691,38 @@ void TopShotsWp( gentity_t *ent, int weapon, int unknown ) {
 	}
 }
 
-void Cmd_TopShots_f( gentity_t *ent ) {}
+void Cmd_TopShots_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+
+	if ( !arg[0] ) {
+		trap_SendServerCommand( ent - g_entities, va( "stprint \"%s\"", "^3WP Name                     Accuracy    Shots/Hits\n" ) );
+		TopShotsWp( ent, WP_MACHINEGUN, 1 );
+		TopShotsWp( ent, WP_SHOTGUN, 1 );
+		TopShotsWp( ent, WP_GRENADE_LAUNCHER, 1 );
+		TopShotsWp( ent, WP_ROCKET_LAUNCHER, 1 );
+		TopShotsWp( ent, WP_LIGHTNING, 1 );
+		TopShotsWp( ent, WP_RAILGUN, 1 );
+		TopShotsWp( ent, WP_PLASMAGUN, 1 );
+	} else if ( !Q_stricmp( arg, "MG" ) ) {
+		TopShotsWp( ent, WP_MACHINEGUN, -1 );
+	} else if ( !Q_stricmp( arg, "SG" ) ) {
+		TopShotsWp( ent, WP_SHOTGUN, -1 );
+	} else if ( !Q_stricmp( arg, "GL" ) ) {
+		TopShotsWp( ent, WP_GRENADE_LAUNCHER, -1 );
+	} else if ( !Q_stricmp( arg, "RL" ) ) {
+		TopShotsWp( ent, WP_ROCKET_LAUNCHER, -1 );
+	} else if ( !Q_stricmp( arg, "LG" ) ) {
+		TopShotsWp( ent, WP_LIGHTNING, -1 );
+	} else if ( !Q_stricmp( arg, "RG" ) ) {
+		TopShotsWp( ent, WP_RAILGUN, -1 );
+	} else if ( !Q_stricmp( arg, "PG" ) ) {
+		TopShotsWp( ent, WP_PLASMAGUN, -1 );
+	} else {
+		trap_SendServerCommand( ent - g_entities, "print \"Error: Invalid weapon abbreviation given. Syntax example: /top shots RG\n\"" );
+	}
+}
 
 void Cmd_AccShots_f( gentity_t *ent ) {}
 
