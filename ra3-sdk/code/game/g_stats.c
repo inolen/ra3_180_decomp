@@ -610,6 +610,16 @@ void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *
 	}
 }
 
+float GetWeaponAcc( gentity_t *ent, int statShot, int statHit ) {
+	int shot;
+	int hit;
+	float accuracy;
+
+	GetWeaponStats( ent, statShot, statHit, &shot, &hit, &accuracy );
+
+	return accuracy;
+}
+
 void Cmd_TopShots_f( gentity_t *ent ) {}
 
 void Cmd_AccShots_f( gentity_t *ent ) {}
