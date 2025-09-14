@@ -1310,25 +1310,19 @@ Print to the logfile with a time stamp if it is open
 =================
 */
 void QDECL G_LogPrintf( const char *fmt, ... ) {
-	va_list		argptr;
-	char		string[1024];
-	int			min, tens, sec;
+	va_list argptr;
+	char string[1024];
+	qtime_t qt;
 
-	sec = level.time / 1000;
-
-	min = sec / 60;
-	sec -= min * 60;
-	tens = sec / 10;
-	sec -= tens * 10;
-
-	Com_sprintf( string, sizeof(string), "%3i:%i%i ", min, tens, sec );
+	trap_RealTime( &qt );
+	Com_sprintf( string, sizeof( string ), "[%02d:%02d:%02d] ", qt.tm_hour, qt.tm_min, qt.tm_sec );
 
 	va_start( argptr, fmt );
-	Q_vsnprintf(string + 7, sizeof(string) - 7, fmt, argptr);
+	Q_vsnprintf( string + 11, sizeof( string ) - 11, fmt, argptr );
 	va_end( argptr );
 
 	if ( g_dedicated.integer ) {
-		G_Printf( "%s", string + 7 );
+		G_Printf( "%s", string + 11 );
 	}
 
 	if ( !level.logFile ) {
