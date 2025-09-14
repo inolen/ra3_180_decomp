@@ -1551,20 +1551,13 @@ ScoreIsTied
 =============
 */
 qboolean ScoreIsTied( void ) {
-	int		a, b;
+	int a, b;
 
-	if ( level.numPlayingClients < 2 ) {
-		return qfalse;
-	}
-	
-	if ( g_gametype.integer >= GT_TEAM ) {
-		return level.teamScores[TEAM_RED] == level.teamScores[TEAM_BLUE];
-	}
+	// FIXME unused
+	(void)a;
+	(void)b;
 
-	a = level.clients[level.sortedClients[0]].ps.persistant[PERS_SCORE];
-	b = level.clients[level.sortedClients[1]].ps.persistant[PERS_SCORE];
-
-	return a == b;
+	return qfalse;
 }
 
 /*
