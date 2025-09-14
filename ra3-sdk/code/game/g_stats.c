@@ -784,6 +784,84 @@ void Cmd_AccStats_f( gentity_t *ent ) {
 #undef FORMAT_WP_ARGS
 }
 
-void Cmd_StatsAll_f( gentity_t *ent ) {}
+void Cmd_StatsAll_f( gentity_t *ent, gentity_t *target ) {
+#define FORMAT_WP_ARGS(w) \
+	level.topShots[w][0] == target ? S_COLOR_RED : S_COLOR_GREEN, \
+	ACCURACY_INT(acc[w - 2]), \
+	ACCURACY_FRC(acc[w - 2])
+
+	char buf[MAX_TOKEN_CHARS];
+	float kdr;
+	int kills;
+	int deaths;
+	int i;
+	int shot[7];
+	int hit[7];
+	float acc[7];
+
+	kills = 0;
+	deaths = 0;
+
+	for ( i = 0; i < TS_NUM_PERIODS; i++ ) {
+		deaths += target->client->pers.topStats[i][TS_DEATHS];
+		kills += target->client->pers.topStats[i][TS_KILLS];
+	}
+
+	if ( deaths > 0 ) {
+		kdr = kills / ( (float)kills + deaths );
+	} else if ( kills > 0 ) {
+		kdr = 1.0f;
+	} else {
+		kdr = 0.0f;
+	}
+
+	Com_sprintf( buf, sizeof( buf ), S_COLOR_WHITE "Complete stats for: %s" S_COLOR_WHITE "\n%s",
+	             target->client->pers.netname, "            ^3MG       SG       GL       RL       LG       RG       PG\n" );
+
+	GetWeaponStats( target, TS_MGSHOT, TS_MGHIT, &shot[0], &hit[0], &acc[0] );
+	GetWeaponStats( target, TS_SGSHOT, TS_SGHIT, &shot[1], &hit[1], &acc[1] );
+	GetWeaponStats( target, TS_GLSHOT, TS_GLHIT, &shot[2], &hit[2], &acc[2] );
+	GetWeaponStats( target, TS_RLSHOT, TS_RLHIT, &shot[3], &hit[3], &acc[3] );
+	GetWeaponStats( target, TS_LGSHOT, TS_LGHIT, &shot[4], &hit[4], &acc[4] );
+	GetWeaponStats( target, TS_RGSHOT, TS_RGHIT, &shot[5], &hit[5], &acc[5] );
+	GetWeaponStats( target, TS_PGSHOT, TS_PGHIT, &shot[6], &hit[6], &acc[6] );
+
+	Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ),
+	             S_COLOR_YELLOW "Shots" S_COLOR_GREEN "     %4d     %4d     %4d     %4d     %4d     %4d     %4d\n"
+	             S_COLOR_YELLOW "Hits" S_COLOR_GREEN "      %4d     %4d     %4d     %4d     %4d     %4d     %4d\n"
+	             S_COLOR_YELLOW "Acc     %s%3d.%1d" S_COLOR_WHITE
+	                              "\x1   %s%3d.%1d" S_COLOR_WHITE
+	                              "\x1   %s%3d.%1d" S_COLOR_WHITE
+	                              "\x1   %s%3d.%1d" S_COLOR_WHITE
+	                              "\x1   %s%3d.%1d" S_COLOR_WHITE
+	                              "\x1   %s%3d.%1d" S_COLOR_WHITE
+	                              "\x1   %s%3d.%1d" S_COLOR_WHITE "\x1\n",
+	             shot[0], shot[1], shot[2], shot[3], shot[4], shot[5], shot[6],
+	             hit[0], hit[1], hit[2], hit[3], hit[4], hit[5], hit[6],
+	             FORMAT_WP_ARGS(WP_MACHINEGUN),
+	             FORMAT_WP_ARGS(WP_SHOTGUN),
+	             FORMAT_WP_ARGS(WP_GRENADE_LAUNCHER),
+	             FORMAT_WP_ARGS(WP_ROCKET_LAUNCHER),
+	             FORMAT_WP_ARGS(WP_LIGHTNING),
+	             FORMAT_WP_ARGS(WP_RAILGUN),
+	             FORMAT_WP_ARGS(WP_PLASMAGUN) );
+
+	Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ),
+	             "\n"
+	                    S_COLOR_YELLOW "Kills   Deaths   Efficiency\n"
+	                "  " S_COLOR_GREEN "%3d      %3d         %1.2f\n"
+	                    S_COLOR_YELLOW "Accuracy Impressive Excellent Gauntlet Holyshit\n"
+	             "     " S_COLOR_GREEN "%3d        %3d       %3d      %3d      %3d\n",
+	             kills, deaths, kdr,
+	             target->client->ps.persistant[PERS_ACCURACY_COUNT],
+	             target->client->ps.persistant[PERS_IMPRESSIVE_COUNT],
+	             target->client->ps.persistant[PERS_EXCELLENT_COUNT],
+	             target->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT],
+	             target->client->ps.persistant[PERS_HOLYSHIT_COUNT] );
+
+	trap_SendServerCommand( ent - g_entities, va( "stprint \"%s\n\"", buf ) );
+
+#undef FORMAT_WP_ARGS
+}
 
 void Cmd_Stats_f( gentity_t *ent, int unknown ) {}
