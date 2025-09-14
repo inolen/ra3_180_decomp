@@ -1,5 +1,8 @@
 #include "g_local.h"
 
+#define ACCURACY_INT(x) ((int)(x))
+#define ACCURACY_FRC(x) (int)(((x) - (int)(x)) * 10.0f)
+
 void G_SendEorSingle( gentity_t *ent );
 void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *hit, float *accuracy );
 
@@ -650,7 +653,7 @@ void TopShotsWp( gentity_t *ent, int weapon, int unknown ) {
 			int n;
 			int shot;
 			int hit;
-			float accuracy;
+			float acc;
 
 			n = 0;
 
@@ -659,16 +662,16 @@ void TopShotsWp( gentity_t *ent, int weapon, int unknown ) {
 				break;
 			}
 
-			GetWeaponStats( level.topShots[weapon][i], stats[1], stats[0], &shot, &hit, &accuracy );
+			GetWeaponStats( level.topShots[weapon][i], stats[1], stats[0], &shot, &hit, &acc );
 
 			memset( tmp, 0, sizeof( tmp ) );
 
 			if ( unknown == 1 ) {
 				sprintf( tmp, S_COLOR_GREEN "%-2.2s " S_COLOR_WHITE "%-18.18s         " S_COLOR_GREEN "%3d.%1d" S_COLOR_WHITE "\x01     " S_COLOR_GREEN "%4d" S_COLOR_WHITE "/" S_COLOR_GREEN "%-4d\n",
-				         WeapShort( weapon - 2 ), Q_StaticClean( level.topShots[weapon][i]->client->pers.netname ), (int)accuracy, (int)( ( accuracy - (int)( accuracy ) ) * 10.0f ), shot, hit );
+				         WeapShort( weapon - 2 ), Q_StaticClean( level.topShots[weapon][i]->client->pers.netname ), ACCURACY_INT(acc), ACCURACY_FRC(acc), shot, hit );
 			} else {
 				sprintf( tmp, S_COLOR_GREEN "%2d "    S_COLOR_WHITE "%-18.18s         " S_COLOR_GREEN "%3d.%1d" S_COLOR_WHITE "\x01     " S_COLOR_GREEN "%4d" S_COLOR_WHITE "/" S_COLOR_GREEN "%-4d\n",
-				         i + 1, Q_StaticClean( level.topShots[weapon][i]->client->pers.netname ), (int)accuracy, (int)( ( accuracy - (int)( accuracy ) ) * 10.0f ), shot, hit );
+				         i + 1, Q_StaticClean( level.topShots[weapon][i]->client->pers.netname ), ACCURACY_INT(acc), ACCURACY_FRC(acc), shot, hit );
 			}
 
 			n = strlen( tmp );
@@ -724,7 +727,62 @@ void Cmd_TopShots_f( gentity_t *ent ) {
 	}
 }
 
-void Cmd_AccShots_f( gentity_t *ent ) {}
+void Cmd_AccStats_f( gentity_t *ent ) {
+#define FORMAT_WP_ARGS(w) \
+	other == level.topShots[w][0] ? S_COLOR_RED : other == ent ? S_COLOR_CYAN : S_COLOR_GREEN, \
+	ACCURACY_INT(acc[w - 2]), \
+	ACCURACY_FRC(acc[w - 2])
+
+	char buf[MAX_TOKEN_CHARS];
+	int i;
+	gentity_t *other;
+	int arenaNum;
+	float acc[7];
+
+	arenaNum = ent->client->ps.persistant[PERS_ARENA];
+
+	Com_sprintf( buf, 100, "^3ID Name                     ^3MG     SG     GL     RL     LG     RG     PG\n" );
+	trap_SendServerCommand( ent - g_entities, va( "stprint \"%s\"", buf ) );
+
+	for ( i = 0, other = g_entities; i < level.maxclients; i++, other++ ) {
+		if ( !other->inuse ) {
+			continue;
+		}
+
+		if ( other->client->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+
+		if ( other->client->ps.persistant[PERS_ARENA] != arenaNum ) {
+			continue;
+		}
+
+		acc[0] = GetWeaponAcc( other, TS_MGSHOT, TS_MGHIT );
+		acc[1] = GetWeaponAcc( other, TS_SGSHOT, TS_SGHIT );
+		acc[2] = GetWeaponAcc( other, TS_GLSHOT, TS_GLHIT );
+		acc[3] = GetWeaponAcc( other, TS_RLSHOT, TS_RLHIT );
+		acc[4] = GetWeaponAcc( other, TS_LGSHOT, TS_LGHIT );
+		acc[5] = GetWeaponAcc( other, TS_RGSHOT, TS_RGHIT );
+		acc[6] = GetWeaponAcc( other, TS_PGSHOT, TS_PGHIT );
+
+		Com_sprintf( buf, sizeof( buf ),
+		             other == ent ? S_COLOR_CYAN  "%2d " S_COLOR_CYAN  "%-18.18s   %s%3d.%1d" S_COLOR_CYAN  "\x01 %s%3d.%1d" S_COLOR_CYAN  "\x01 %s%3d.%1d" S_COLOR_CYAN  "\x01 %s%3d.%1d" S_COLOR_CYAN  "\x01 %s%3d.%1d" S_COLOR_CYAN  "\x01 %s%3d.%1d" S_COLOR_CYAN  "\x01 %s%3d.%1d" S_COLOR_CYAN  "\x01\n" S_COLOR_WHITE :
+		                            S_COLOR_GREEN "%2d " S_COLOR_WHITE "%-18.18s   %s%3d.%1d" S_COLOR_WHITE "\x01 %s%3d.%1d" S_COLOR_WHITE "\x01 %s%3d.%1d" S_COLOR_WHITE "\x01 %s%3d.%1d" S_COLOR_WHITE "\x01 %s%3d.%1d" S_COLOR_WHITE "\x01 %s%3d.%1d" S_COLOR_WHITE "\x01 %s%3d.%1d" S_COLOR_WHITE "\x01\n" S_COLOR_WHITE,
+		             i,
+		             Q_StaticClean( other->client->pers.netname ),
+		             FORMAT_WP_ARGS(WP_MACHINEGUN),
+		             FORMAT_WP_ARGS(WP_SHOTGUN),
+		             FORMAT_WP_ARGS(WP_GRENADE_LAUNCHER),
+		             FORMAT_WP_ARGS(WP_ROCKET_LAUNCHER),
+		             FORMAT_WP_ARGS(WP_LIGHTNING),
+		             FORMAT_WP_ARGS(WP_RAILGUN),
+		             FORMAT_WP_ARGS(WP_PLASMAGUN) );
+
+		trap_SendServerCommand( ent - g_entities, va( "stprint \"%s\"", buf ) );
+	}
+
+#undef FORMAT_WP_ARGS
+}
 
 void Cmd_StatsAll_f( gentity_t *ent ) {}
 
