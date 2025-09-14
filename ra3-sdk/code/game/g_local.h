@@ -577,16 +577,7 @@ typedef struct {
 	int			numVotingClients;		// set by CalculateRanks
 
 	// team voting state
-	union {
-		struct {
-			char		teamVoteString[2][MAX_STRING_CHARS];
-			int			teamVoteTime[2];		// level.time vote was called
-			int			teamVoteYes[2];
-			int			teamVoteNo[2];
-			int			numteamVotingClients[2];// set by CalculateRanks
-		};
-		char unknownVote[2084];
-	};
+	int unused[521];
 
 	// spawn variables
 	qboolean	spawning;				// the G_Spawn*() functions are valid
