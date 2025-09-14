@@ -723,7 +723,7 @@ void Cmd_TopShots_f( gentity_t *ent ) {
 	} else if ( !Q_stricmp( arg, "PG" ) ) {
 		TopShotsWp( ent, WP_PLASMAGUN, -1 );
 	} else {
-		trap_SendServerCommand( ent - g_entities, "print \"Error: Invalid weapon abbreviation given. Syntax example: /top shots RG\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Error: Invalid weapon abbreviation given. Syntax example: /topshots RG\n\"" );
 	}
 }
 
@@ -864,4 +864,24 @@ void Cmd_StatsAll_f( gentity_t *ent, gentity_t *target ) {
 #undef FORMAT_WP_ARGS
 }
 
-void Cmd_Stats_f( gentity_t *ent, int unknown ) {}
+void Cmd_Stats_f( gentity_t *ent, int hasArg1 ) {
+	char arg[MAX_TOKEN_CHARS];
+	int clientNum;
+
+	if ( hasArg1 ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+	}
+
+	if ( !arg[0] || !hasArg1 ) {
+		Cmd_AccStats_f( ent );
+		return;
+	}
+
+	clientNum = atoi( arg );
+
+	if ( clientNum < MAX_CLIENTS && clientNum >= 0 && g_entities[clientNum].inuse && g_entities[clientNum].client->pers.connected == CON_CONNECTED ) {
+		Cmd_StatsAll_f( ent, &g_entities[clientNum] );
+	} else {
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid client number.\n\"" );
+	}
+}
