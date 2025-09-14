@@ -1496,46 +1496,22 @@ wait 10 seconds before going on.
 =================
 */
 void CheckIntermissionExit( void ) {
-	int			ready, notReady;
-	int			i;
-	gclient_t	*cl;
-	int			readyMask;
+	int ready;
+	int notReady;
+	int total;
+	int readyMask;
 
 	if ( g_gametype.integer == GT_SINGLE_PLAYER ) {
 		return;
 	}
 
-	// see which players are ready
-	ready = 0;
-	notReady = 0;
-	readyMask = 0;
-	for (i=0 ; i< g_maxclients.integer ; i++) {
-		cl = level.clients + i;
-		if ( cl->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
-		if ( g_entities[cl->ps.clientNum].r.svFlags & SVF_BOT ) {
-			continue;
-		}
+	CountReadyClients( &ready, &notReady, &readyMask, &total, 0 );
+	SetClientReadyMasks( readyMask, 0 );
 
-		if ( cl->readyToExit ) {
-			ready++;
-			if ( i < 16 ) {
-				readyMask |= 1 << i;
-			}
-		} else {
-			notReady++;
-		}
-	}
-
-	// copy the readyMask to each player's stats so
-	// it can be displayed on the scoreboard
-	for (i=0 ; i< g_maxclients.integer ; i++) {
-		cl = level.clients + i;
-		if ( cl->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
-		cl->ps.stats[STAT_CLIENTS_READY] = readyMask;
+	// no one left, exit immediately
+	if ( !total ) {
+		ExitLevel();
+		return;
 	}
 
 	// never exit in less than five seconds
@@ -1543,31 +1519,30 @@ void CheckIntermissionExit( void ) {
 		return;
 	}
 
-	// if nobody wants to go, clear timer
+	// if noone has readied, start a long timeout
 	if ( !ready ) {
-		level.readyToExit = qfalse;
-		return;
+		if ( !level.readyToExit ) {
+			level.exitTime = level.time + 30000;
+			level.readyToExit = qtrue;
+		}
+	}
+	// once someone readies, shorten the timeout
+	else if ( !level.readyToExit || level.exitTime > level.time + 10000 ) {
+		level.readyToExit = qtrue;
+		level.exitTime = level.time + 10000;
 	}
 
-	// if everyone wants to go, go now
+	// if everyone is ready, go now
 	if ( !notReady ) {
 		ExitLevel();
 		return;
 	}
 
-	// the first person to ready starts the ten second timeout
-	if ( !level.readyToExit ) {
-		level.readyToExit = qtrue;
-		level.exitTime = level.time;
-	}
-
-	// if we have waited ten seconds since at least one player
-	// wanted to exit, go ahead
-	if ( level.time < level.exitTime + 10000 ) {
+	// timeout is over, go now
+	if ( level.time >= level.exitTime ) {
+		ExitLevel();
 		return;
 	}
-
-	ExitLevel();
 }
 
 /*
