@@ -2965,8 +2965,8 @@ void arena_think( int arenaNum ) {
 				ClearClientReady( arenaNum );
 			}
 
-			CountReadyClients( &numReady, &numPlaying, &numSpectating, &numTotal, arenaNum );
-			SetClientReadyMasks( numSpectating, arenaNum );
+			CountReadyClients( &numReady, &numNotReady, &readyMask, &numTotal, arenaNum );
+			SetClientReadyMasks( readyMask, arenaNum );
 
 			if ( numReady != numTotal ) {
 				if ( arena->waitEndTime < level.time ) {

@@ -1430,7 +1430,34 @@ void CountReadyClients( int *ready, int *notReady, int *readyMask, int *total, i
 	}
 }
 
+/*
+=================
+SetClientReadyMasks
+=================
+*/
 void SetClientReadyMasks( int readyMask, int arenaNum ) {
+	int i;
+	gclient_t *cl;
+
+	for ( i = 0; i < g_maxclients.integer; i++ ) {
+		cl = level.clients + i;
+
+		if ( cl->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+
+		if ( arenaNum ) {
+			if ( cl->ps.persistant[PERS_ARENA] != arenaNum ) {
+				continue;
+			}
+
+			if ( cl->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) {
+				continue;
+			}
+		}
+
+		cl->ps.stats[STAT_CLIENTS_READY] = readyMask;
+	}
 }
 
 void ClearClientReady( int arenaNum ) {
