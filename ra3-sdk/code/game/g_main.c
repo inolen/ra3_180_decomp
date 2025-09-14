@@ -743,7 +743,59 @@ G_ShutdownGame
 =================
 */
 void G_ShutdownGame( int restart ) {
-	G_Printf ("==== ShutdownGame ====\n");
+	char lastSeen[MAX_TOKEN_CHARS];
+	char *q;
+	int i;
+	char *err;
+	int playTime;
+	qtime_t qt;
+
+	q = NULL;
+
+	G_Printf( "==== ShutdownGame ====\n" );
+
+	if ( g_trackPlayers.integer ) {
+		for ( i = 0; i < level.maxclients; i++ ) {
+			if ( level.clients[i].pers.connected != CON_CONNECTED && level.clients[i].pers.connected != CON_CONNECTING ) {
+				continue;
+			}
+
+			if ( level.clients[i].pers.dbId ) {
+				err = NULL;
+
+				playTime = ( level.time - level.clients[i].pers.enterTime ) / 60000;
+
+				trap_RealTime( &qt );
+
+				sprintf( lastSeen, "%d-%02i-%02i %02i:%02i:%02i", qt.tm_year + 1900, qt.tm_mon + 1, qt.tm_mday, qt.tm_hour, qt.tm_min, qt.tm_sec );
+
+				q = sqlite3_mprintf( "UPDATE %s SET Lastseen='%s',Playtime=Playtime+%d WHERE ID=%d", tblNames[TBL_PLAYERS], lastSeen, playTime, level.clients[i].pers.dbId );
+				if ( sqlite3_exec( level.db, q, NULL, NULL, &err ) ) {
+					G_LogPrintf( "<DB> Query error: %s\n", err );
+				}
+				sqlite3_free( q );
+
+				if ( g_trackStats.integer ) {
+					G_WriteSession( &level.clients[i] );
+				}
+			}
+
+			trap_SendServerCommand( &g_entities[i] - g_entities, va( "aastop %d", 5 ) );
+		}
+	}
+
+	if ( level.db ) {
+		sqlite3_close( level.db );
+	}
+
+	if ( level.lua ) {
+		lua_close( level.lua );
+	}
+
+	if ( g_dedicated.integer ) {
+		G_ExitThreads();
+		G_DestroyMutexes();
+	}
 
 	if ( level.logFile ) {
 		G_LogPrintf("ShutdownGame:\n" );
@@ -1802,6 +1854,7 @@ Advances the non-player objects in the world
 ================
 */
 void G_RunFrame( int levelTime ) {
+#if 0
 	int			i;
 	gentity_t	*ent;
 	int			msec;
@@ -1909,4 +1962,5 @@ end = trap_Milliseconds();
 
 	// for tracking changes
 	CheckCvars();
+#endif
 }
