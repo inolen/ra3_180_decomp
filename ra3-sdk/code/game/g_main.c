@@ -1460,7 +1460,29 @@ void SetClientReadyMasks( int readyMask, int arenaNum ) {
 	}
 }
 
+/*
+=================
+ClearClientReady
+=================
+*/
 void ClearClientReady( int arenaNum ) {
+	int i;
+	gclient_t *cl;
+
+	for ( i = 0; i < g_maxclients.integer; i++ ) {
+		cl = level.clients + i;
+
+		if ( cl->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+
+		if ( arenaNum && cl->ps.persistant[PERS_ARENA] != arenaNum ) {
+			continue;
+		}
+
+		cl->ps.stats[STAT_CLIENTS_READY] = 0;
+		cl->readyToExit = qfalse;
+	}
 }
 
 /*
