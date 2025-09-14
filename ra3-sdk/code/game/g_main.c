@@ -1379,7 +1379,55 @@ void LogExit( const char *string ) {
 	}
 }
 
-void CountReadyClients( int *param_1, int *param_2, int *param_3, int *param_4, int arenaNum ) {
+/*
+=================
+CountReadyClients
+=================
+*/
+void CountReadyClients( int *ready, int *notReady, int *readyMask, int *total, int arenaNum ) {
+	int i;
+	gclient_t *cl;
+
+	*ready = 0;
+	*notReady = 0;
+	*readyMask = 0;
+	*total = 0;
+
+	for ( i = 0; i < g_maxclients.integer; i++ ) {
+		cl = level.clients + i;
+
+		if ( cl->pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+
+		if ( g_entities[cl->ps.clientNum].r.svFlags & SVF_BOT ) {
+			continue;
+		}
+
+		if ( arenaNum ) {
+			if ( cl->ps.persistant[PERS_ARENA] != arenaNum ) {
+				continue;
+			}
+
+			if ( cl->ps.persistant[PERS_TEAM] != level.arenas[arenaNum].teams[0] &&
+				 cl->ps.persistant[PERS_TEAM] != level.arenas[arenaNum].teams[1] ) {
+				continue;
+			}
+		}
+
+		if ( cl->readyToExit ) {
+			*ready += 1;
+
+			// FIXME broken when g_maxclients >= 16
+			if ( i < 16 ) {
+				*readyMask |= 1 << i;
+			}
+		} else {
+			*notReady += 1;
+		}
+
+		*total += 1;
+	}
 }
 
 void SetClientReadyMasks( int readyMask, int arenaNum ) {
