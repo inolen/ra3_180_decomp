@@ -1263,7 +1263,6 @@ or moved to a new level based on the "nextmap" cvar
 */
 void ExitLevel (void) {
 	int		i;
-	gclient_t *cl;
 
 	//bot interbreeding
 	BotInterbreedEndMatch();
@@ -1281,21 +1280,15 @@ void ExitLevel (void) {
 		return;	
 	}
 
+	if ( !level.restarting ) {
+		trap_SendConsoleCommand( EXEC_APPEND, va( "set nextmap map %s\n", get_next_map( current_mapname() ) ) );
+	} else {
+		trap_SendConsoleCommand( EXEC_APPEND, va( "set nextmap map %s\n", current_mapname() ) );
+	}
 
 	trap_SendConsoleCommand( EXEC_APPEND, "vstr nextmap\n" );
 	level.changemap = NULL;
 	level.intermissiontime = 0;
-
-	// reset all the scores so we don't enter the intermission again
-	level.teamScores[TEAM_RED] = 0;
-	level.teamScores[TEAM_BLUE] = 0;
-	for ( i=0 ; i< g_maxclients.integer ; i++ ) {
-		cl = level.clients + i;
-		if ( cl->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
-		cl->ps.persistant[PERS_SCORE] = 0;
-	}
 
 	// we need to do this here before chaning to CON_CONNECTING
 	G_WriteSessionData();
@@ -1307,7 +1300,6 @@ void ExitLevel (void) {
 			level.clients[i].pers.connected = CON_CONNECTING;
 		}
 	}
-
 }
 
 /*
