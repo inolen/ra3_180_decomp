@@ -1808,10 +1808,18 @@ CheckCvars
 ==================
 */
 void CheckCvars( void ) {
-	static int blackoutMod = -1;
 	static int lastMod = -1;
+	static int blackoutMod = -1;
 
-	(void)blackoutMod;
+	if ( g_compmodeBlackout.modificationCount != blackoutMod ) {
+		blackoutMod = g_compmodeBlackout.modificationCount;
+
+		if ( g_compmodeBlackout.integer >= 0 && g_compmodeBlackout.integer <= 1 ) {
+			trap_SetConfigstring( CS_COMPMODE_BLACKOUT, g_compmodeBlackout.string );
+		} else {
+			G_Printf( "Invalid value %d for g_compmodeBlackout\n", g_compmodeBlackout.integer );
+		}
+	}
 
 	if ( g_password.modificationCount != lastMod ) {
 		lastMod = g_password.modificationCount;
