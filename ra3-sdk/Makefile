@@ -35,8 +35,8 @@ ECHO = @echo
 Q = @
 endif
 
-CFLAGS = -MMD -fPIC -fstrict-aliasing
-LDFLAGS = -shared -ldl
+CFLAGS = -MMD -fPIC
+LDFLAGS = -shared -pthread
 
 ifneq ($(ENABLE_LINKER_SCRIPT),0)
   LDFLAGS += -T qagamei386.lds -Wl,-Map,$(OBJDIR)/qagamei386.map
