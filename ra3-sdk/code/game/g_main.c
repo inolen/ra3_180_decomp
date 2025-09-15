@@ -1804,21 +1804,6 @@ void CheckVote( void ) {
 
 /*
 ==================
-PrintTeam
-==================
-*/
-void PrintTeam(int team, char *message) {
-	int i;
-
-	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		if (level.clients[i].sess.sessionTeam != team)
-			continue;
-		trap_SendServerCommand( i, message );
-	}
-}
-
-/*
-==================
 CheckTeamLeader
 ==================
 */
