@@ -43,6 +43,9 @@ pthread_mutex_t threadQuitMutex;
 pthread_mutex_t httpdServerMutex;
 pthread_mutex_t httpdInitMutex;
 
+// FIXME unused
+int threads_e __attribute__((unused));
+
 /* .text = 0x001194a8 */
 int G_HasMutex( vmCvar_t *cvar ) {
 	int i;
