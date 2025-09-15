@@ -1,5 +1,8 @@
 #include "g_local.h"
 
+// FIXME unused
+static int align __attribute__((unused)) = 1;
+
 /* .text = 0x0010e354 */
 void G_WriteSession( gclient_t *client ) {
 	if ( !client ) {
