@@ -37,7 +37,7 @@
 #include "httpd_priv.h"
 
 
-int _httpd_net_read(sock, buf, len)
+int httpd_net_read(sock, buf, len)
 	int	sock;
 	char	*buf;
 	int	len;
@@ -50,7 +50,7 @@ int _httpd_net_read(sock, buf, len)
 }
 
 
-int _httpd_net_write(sock, buf, len)
+int httpd_net_write(sock, buf, len)
 	int	sock;
 	char	*buf;
 	int	len;
@@ -62,14 +62,14 @@ int _httpd_net_write(sock, buf, len)
 #endif
 }
 
-int _httpd_readChar(server, cp)
+int httpd_readChar(server, cp)
 	httpd	*server;
 	char	*cp;
 {
 	if (server->readBufRemain == 0)
 	{
 		bzero(server->readBuf, HTTP_READ_BUF_LEN + 1);
-		server->readBufRemain = _httpd_net_read(server->clientSock, 
+		server->readBufRemain = httpd_net_read(server->clientSock,
 			server->readBuf, HTTP_READ_BUF_LEN);
 		if (server->readBufRemain < 1)
 			return(0);
@@ -82,7 +82,7 @@ int _httpd_readChar(server, cp)
 }
 
 
-int _httpd_readLine(server, destBuf, len)
+int httpd_readLine(server, destBuf, len)
 	httpd	*server;
 	char	*destBuf;
 	int	len;
@@ -96,7 +96,7 @@ int _httpd_readLine(server, destBuf, len)
 	dst = destBuf;
 	while(count < len)
 	{
-		if (_httpd_readChar(server, &curChar) < 1)
+		if (httpd_readChar(server, &curChar) < 1)
 			return(0);
 		if (curChar == '\n')
 		{
@@ -118,7 +118,7 @@ int _httpd_readLine(server, destBuf, len)
 }
 
 
-int _httpd_readBuf(server, destBuf, len)
+int httpd_readBuf(server, destBuf, len)
 	httpd	*server;
 	char	*destBuf;
 	int	len;
@@ -132,7 +132,7 @@ int _httpd_readBuf(server, destBuf, len)
 	dst = destBuf;
 	while(count < len)
 	{
-		if (_httpd_readChar(server, &curChar) < 1)
+		if (httpd_readChar(server, &curChar) < 1)
 			return(0);
 		*dst++ = curChar;
 		count++;
@@ -140,7 +140,7 @@ int _httpd_readBuf(server, destBuf, len)
 	return(1);
 }
 
-void _httpd_writeAccessLog(server)
+void httpd_writeAccessLog(server)
 	httpd	*server;
 {
 	char	dateBuf[30];
@@ -161,7 +161,7 @@ void _httpd_writeAccessLog(server)
 		server->response.responseLength);
 }
 
-void _httpd_writeErrorLog(server, level, message)
+void httpd_writeErrorLog(server, level, message)
 	httpd	*server;
 	char	*level,
 		*message;
@@ -190,7 +190,7 @@ void _httpd_writeErrorLog(server, level, message)
 
 
 
-int _httpd_decode (bufcoded, bufplain, outbufsize)
+int httpd_decode (bufcoded, bufplain, outbufsize)
 	char *		bufcoded;
 	char *		bufplain;
 	int		outbufsize;
@@ -271,7 +271,7 @@ int _httpd_decode (bufcoded, bufplain, outbufsize)
 
 
 
-char _httpd_from_hex (c)
+char httpd_from_hex (c)
         char    c;
 {
     return  c >= '0' && c <= '9' ?  c - '0'
@@ -279,7 +279,7 @@ char _httpd_from_hex (c)
             : c - 'a' + 10;     /* accept small letters just in case */
 }
 
-char * _httpd_unescape(str)
+char * httpd_unescape(str)
         char    *str;
 {
     char * p = str;
@@ -291,8 +291,8 @@ char * _httpd_unescape(str)
     while(*p) {
         if (*p == '%') {
             p++;
-            if (*p) *q = _httpd_from_hex(*p++) * 16;
-            if (*p) *q = (*q + _httpd_from_hex(*p++));
+            if (*p) *q = httpd_from_hex(*p++) * 16;
+            if (*p) *q = (*q + httpd_from_hex(*p++));
             q++;
         } else {
             if (*p == '+') {
@@ -309,14 +309,14 @@ char * _httpd_unescape(str)
 } 
 
 
-void _httpd_freeVariables(var)
+void httpd_freeVariables(var)
 	httpVar	*var;
 {
 	httpVar	*curVar, *lastVar;
 
 	if (var == NULL)
 		return;
-	_httpd_freeVariables(var->nextVariable);
+	httpd_freeVariables(var->nextVariable);
 	var->nextVariable = NULL;
 	curVar = var;
 	while(curVar)
@@ -330,7 +330,7 @@ void _httpd_freeVariables(var)
 	return;
 }
 
-void _httpd_storeData(server, query)
+void httpd_storeData(server, query)
 	httpd	*server;
         char    *query;
 {
@@ -359,7 +359,7 @@ void _httpd_storeData(server, query)
                 if (*cp == '&')
                 {
 			*cp = 0;
-			tmpVal = _httpd_unescape(val);
+			tmpVal = httpd_unescape(val);
 			httpdAddVariable(server, var, tmpVal);
                         cp++;
                         cp2 = var;
@@ -385,12 +385,12 @@ void _httpd_storeData(server, query)
 		}
         }
 	*cp = 0;
-	tmpVal = _httpd_unescape(val);
+	tmpVal = httpd_unescape(val);
 	httpdAddVariable(server, var, tmpVal);
 }
 
 
-void _httpd_formatTimeString(server, ptr, clock)
+void httpd_formatTimeString(server, ptr, clock)
 	httpd	*server;
 	char	*ptr;
 	int	clock;
@@ -404,7 +404,7 @@ void _httpd_formatTimeString(server, ptr, clock)
 }
 
 
-void _httpd_sendHeaders(server, contentLength, modTime)
+void httpd_sendHeaders(server, contentLength, modTime)
 	httpd	*server;
 	int	contentLength,
 		modTime;
@@ -416,39 +416,39 @@ void _httpd_sendHeaders(server, contentLength, modTime)
 		return;
 
 	server->response.headersSent = 1;
-	_httpd_net_write(server->clientSock, "HTTP/1.0 ", 9);
-	_httpd_net_write(server->clientSock, server->response.response, 
+	httpd_net_write(server->clientSock, "HTTP/1.0 ", 9);
+	httpd_net_write(server->clientSock, server->response.response,
 		strlen(server->response.response));
-	_httpd_net_write(server->clientSock, server->response.headers, 
+	httpd_net_write(server->clientSock, server->response.headers,
 		strlen(server->response.headers));
 
-	_httpd_formatTimeString(server, timeBuf, 0);
-	_httpd_net_write(server->clientSock,"Date: ", 6);
-	_httpd_net_write(server->clientSock, timeBuf, strlen(timeBuf));
-	_httpd_net_write(server->clientSock, "\n", 1);
+	httpd_formatTimeString(server, timeBuf, 0);
+	httpd_net_write(server->clientSock,"Date: ", 6);
+	httpd_net_write(server->clientSock, timeBuf, strlen(timeBuf));
+	httpd_net_write(server->clientSock, "\n", 1);
 
-	_httpd_net_write(server->clientSock, "Connection: close\n", 18);
-	_httpd_net_write(server->clientSock, "Content-Type: ", 14);
-	_httpd_net_write(server->clientSock, server->response.contentType, 
+	httpd_net_write(server->clientSock, "Connection: close\n", 18);
+	httpd_net_write(server->clientSock, "Content-Type: ", 14);
+	httpd_net_write(server->clientSock, server->response.contentType,
 		strlen(server->response.contentType));
-	_httpd_net_write(server->clientSock, "\n", 1);
+	httpd_net_write(server->clientSock, "\n", 1);
 
 	if (contentLength > 0)
 	{
-		_httpd_net_write(server->clientSock, "Content-Length: ", 16);
+		httpd_net_write(server->clientSock, "Content-Length: ", 16);
 		snprintf(tmpBuf, sizeof(tmpBuf), "%d", contentLength);
-		_httpd_net_write(server->clientSock, tmpBuf, strlen(tmpBuf));
-		_httpd_net_write(server->clientSock, "\n", 1);
+		httpd_net_write(server->clientSock, tmpBuf, strlen(tmpBuf));
+		httpd_net_write(server->clientSock, "\n", 1);
 
-		_httpd_formatTimeString(server, timeBuf, modTime);
-		_httpd_net_write(server->clientSock, "Last-Modified: ", 15);
-		_httpd_net_write(server->clientSock, timeBuf, strlen(timeBuf));
-		_httpd_net_write(server->clientSock, "\n", 1);
+		httpd_formatTimeString(server, timeBuf, modTime);
+		httpd_net_write(server->clientSock, "Last-Modified: ", 15);
+		httpd_net_write(server->clientSock, timeBuf, strlen(timeBuf));
+		httpd_net_write(server->clientSock, "\n", 1);
 	}
-	_httpd_net_write(server->clientSock, "\n", 1);
+	httpd_net_write(server->clientSock, "\n", 1);
 }
 
-httpDir *_httpd_findContentDir(server, dir, createFlag)
+httpDir *httpd_findContentDir(server, dir, createFlag)
 	httpd	*server;
 	char	*dir;
 	int	createFlag;
@@ -492,7 +492,7 @@ httpDir *_httpd_findContentDir(server, dir, createFlag)
 }
 
 
-httpContent *_httpd_findContentEntry(server, dir, entryName)
+httpContent *httpd_findContentEntry(server, dir, entryName)
 	httpd	*server;
 	httpDir	*dir;
 	char	*entryName;
@@ -517,45 +517,45 @@ httpContent *_httpd_findContentEntry(server, dir, entryName)
 }
 
 
-void _httpd_send304(server)
+void httpd_send304(server)
 	httpd	*server;
 {
 	httpdSetResponse(server, "304 Not Modified\n");
-	_httpd_sendHeaders(server,0,0);
+	httpd_sendHeaders(server,0,0);
 }
 
 
-void _httpd_send403(server)
+void httpd_send403(server)
 	httpd	*server;
 {
 	httpdSetResponse(server, "403 Permission Denied\n");
-	_httpd_sendHeaders(server,0,0);
-	_httpd_sendText(server,
+	httpd_sendHeaders(server,0,0);
+	httpd_sendText(server,
 		"<HTML><HEAD><TITLE>403 Permission Denied</TITLE></HEAD>\n");
-	_httpd_sendText(server,
+	httpd_sendText(server,
 		"<BODY><H1>Access to the request URL was denied!</H1>\n");
 }
 
 
-void _httpd_send404(server)
+void httpd_send404(server)
 	httpd	*server;
 {
 	char	msg[HTTP_MAX_URL];
 
 	snprintf(msg, HTTP_MAX_URL,
 		"File does not exist: %s", server->request.path);
-	_httpd_writeErrorLog(server,LEVEL_ERROR, msg);
+	httpd_writeErrorLog(server,LEVEL_ERROR, msg);
 	httpdSetResponse(server, "404 Not Found\n");
-	_httpd_sendHeaders(server,0,0);
-	_httpd_sendText(server,
+	httpd_sendHeaders(server,0,0);
+	httpd_sendText(server,
 		"<HTML><HEAD><TITLE>404 Not Found</TITLE></HEAD>\n");
-	_httpd_sendText(server,
-		"<BODY><H1>The request URL was not found!</H1>\n");
-	_httpd_sendText(server, "</BODY></HTML>\n");
+	httpd_sendText(server,
+		"<BODY><H1>The requested URL was not found!</H1>\n");
+	httpd_sendText(server, "</BODY></HTML>\n");
 }
 
 
-void _httpd_catFile(server, path)
+void httpd_catFile(server, path)
 	httpd	*server;
 	char	*path;
 {
@@ -570,28 +570,28 @@ void _httpd_catFile(server, path)
 	while(len > 0)
 	{
 		server->response.responseLength += len;
-		_httpd_net_write(server->clientSock, buf, len);
+		httpd_net_write(server->clientSock, buf, len);
 		len = read(fd, buf, HTTP_MAX_LEN);
 	}
 	close(fd);
 }
 
 
-void _httpd_sendStatic(server, data)
+void httpd_sendStatic(server, data)
 	httpd	*server;
 	char	*data;
 {
-	if (_httpd_checkLastModified(server,server->startTime) == 0)
+	if (httpd_checkLastModified(server,server->startTime) == 0)
 	{
-		_httpd_send304(server);
+		httpd_send304(server);
 	}
-	_httpd_sendHeaders(server, server->startTime, strlen(data));
+	httpd_sendHeaders(server, server->startTime, strlen(data));
 	httpdOutput(server, data);
 }
 
 
 
-void _httpd_sendFile(server, path)
+void httpd_sendFile(server, path)
 	httpd	*server;
 	char	*path;
 {
@@ -612,22 +612,22 @@ void _httpd_sendFile(server, path)
 	}
 	if (stat(path, &sbuf) < 0)
 	{
-		_httpd_send404(server);
+		httpd_send404(server);
 		return;
 	}
-	if (_httpd_checkLastModified(server,sbuf.st_mtime) == 0)
+	if (httpd_checkLastModified(server,sbuf.st_mtime) == 0)
 	{
-		_httpd_send304(server);
+		httpd_send304(server);
 	}
 	else
 	{
-		_httpd_sendHeaders(server, sbuf.st_size, sbuf.st_mtime);
-		_httpd_catFile(server, path);
+		httpd_sendHeaders(server, sbuf.st_size, sbuf.st_mtime);
+		httpd_catFile(server, path);
 	}
 }
 
 
-int _httpd_sendDirectoryEntry(server, entry, entryName)
+int httpd_sendDirectoryEntry(server, entry, entryName)
 	httpd		*server;
 	httpContent	*entry;
 	char		*entryName;
@@ -635,27 +635,27 @@ int _httpd_sendDirectoryEntry(server, entry, entryName)
 	char		path[HTTP_MAX_URL];
 
 	snprintf(path, HTTP_MAX_URL, "%s/%s", entry->path, entryName);
-	_httpd_sendFile(server,path);
+	httpd_sendFile(server,path);
 	return(0);
 }
 
 
-void _httpd_sendText(server, msg)
+void httpd_sendText(server, msg)
 	httpd	*server;
 	char	*msg;
 {
 	server->response.responseLength += strlen(msg);
-	_httpd_net_write(server->clientSock,msg,strlen(msg));
+	httpd_net_write(server->clientSock,msg,strlen(msg));
 }
 
 
-int _httpd_checkLastModified(server, modTime)
+int httpd_checkLastModified(server, modTime)
 	httpd	*server;
 	int	modTime;
 {
 	char 	timeBuf[HTTP_TIME_STRING_LEN];
 
-	_httpd_formatTimeString(server, timeBuf, modTime);
+	httpd_formatTimeString(server, timeBuf, modTime);
 	if (strcmp(timeBuf, server->request.ifModified) == 0)
 		return(0);
 	return(1);
@@ -685,7 +685,7 @@ static unsigned char isAcceptable[96] =
 static char *hex = "0123456789ABCDEF";
 
 
-char *_httpd_escape(str)
+char *httpd_escape_string(str)
         char *str;
 {
     unsigned char mask = URL_XPALPHAS;
@@ -718,7 +718,7 @@ char *_httpd_escape(str)
 
 
 
-void _httpd_sanitiseUrl(url)
+void httpd_cleanUrl(url)
 	char	*url;
 {
 	char	*from,

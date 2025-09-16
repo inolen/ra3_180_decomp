@@ -48,35 +48,35 @@ extern "C" {
 #define	LEVEL_NOTICE	"notice"
 #define LEVEL_ERROR	"error"
 
-char * _httpd_unescape __ANSI_PROTO((char*));
-char *_httpd_escape __ANSI_PROTO((char*));
-char _httpd_from_hex  __ANSI_PROTO((char));
+char * httpd_unescape __ANSI_PROTO((char*));
+char *httpd_escape_string __ANSI_PROTO((char*));
+char httpd_from_hex  __ANSI_PROTO((char));
 
 
-void _httpd_catFile __ANSI_PROTO((httpd*, char*));
-void _httpd_send403 __ANSI_PROTO((httpd*));
-void _httpd_send404 __ANSI_PROTO((httpd*));
-void _httpd_sendText __ANSI_PROTO((httpd*, char*));
-void _httpd_sendFile __ANSI_PROTO((httpd*, char*));
-void _httpd_sendStatic __ANSI_PROTO((httpd*, char*));
-void _httpd_sendHeaders __ANSI_PROTO((httpd*, int,int);)
-void _httpd_sanitiseUrl __ANSI_PROTO((char*));
-void _httpd_freeVariables __ANSI_PROTO((httpVar*));
-void _httpd_formatTimeString __ANSI_PROTO((httpd*, char*, int));
-void _httpd_storeData __ANSI_PROTO((httpd*, char*));
-void _httpd_writeAccessLog __ANSI_PROTO((httpd*));
-void _httpd_writeErrorLog __ANSI_PROTO((httpd*, char*, char*));
+void httpd_catFile __ANSI_PROTO((httpd*, char*));
+void httpd_send403 __ANSI_PROTO((httpd*));
+void httpd_send404 __ANSI_PROTO((httpd*));
+void httpd_sendText __ANSI_PROTO((httpd*, char*));
+void httpd_sendFile __ANSI_PROTO((httpd*, char*));
+void httpd_sendStatic __ANSI_PROTO((httpd*, char*));
+void httpd_sendHeaders __ANSI_PROTO((httpd*, int,int);)
+void httpd_cleanUrl __ANSI_PROTO((char*));
+void httpd_freeVariables __ANSI_PROTO((httpVar*));
+void httpd_formatTimeString __ANSI_PROTO((httpd*, char*, int));
+void httpd_storeData __ANSI_PROTO((httpd*, char*));
+void httpd_writeAccessLog __ANSI_PROTO((httpd*));
+void httpd_writeErrorLog __ANSI_PROTO((httpd*, char*, char*));
 
 
-int _httpd_net_read __ANSI_PROTO((int, char*, int));
-int _httpd_net_write __ANSI_PROTO((int, char*, int));
-int _httpd_readBuf __ANSI_PROTO((httpd*, char*, int));
-int _httpd_readChar __ANSI_PROTO((httpd*, char*));
-int _httpd_readLine __ANSI_PROTO((httpd*, char*, int));
-int _httpd_checkLastModified __ANSI_PROTO((httpd*, int));
-int _httpd_sendDirectoryEntry __ANSI_PROTO((httpd*, httpContent*, char*));
+int httpd_net_read __ANSI_PROTO((int, char*, int));
+int httpd_net_write __ANSI_PROTO((int, char*, int));
+int httpd_readBuf __ANSI_PROTO((httpd*, char*, int));
+int httpd_readChar __ANSI_PROTO((httpd*, char*));
+int httpd_readLine __ANSI_PROTO((httpd*, char*, int));
+int httpd_checkLastModified __ANSI_PROTO((httpd*, int));
+int httpd_sendDirectoryEntry __ANSI_PROTO((httpd*, httpContent*, char*));
 
-httpContent *_httpd_findContentEntry __ANSI_PROTO((httpd*, httpDir*, char*));
-httpDir *_httpd_findContentDir __ANSI_PROTO((httpd*, char*, int));
+httpContent *httpd_findContentEntry __ANSI_PROTO((httpd*, httpDir*, char*));
+httpDir *httpd_findContentDir __ANSI_PROTO((httpd*, char*, int));
 
 #endif  /* LIB_HTTPD_PRIV_H */

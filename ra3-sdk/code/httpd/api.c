@@ -55,7 +55,7 @@ char *httpdUrlEncode(str)
         char    *new,
                 *cp;
 
-        new = (char *)_httpd_escape(str);
+        new = (char *)httpd_escape_string(str);
 	if (new == NULL)
 	{
 		return(NULL);
@@ -379,7 +379,7 @@ int httpdReadRequest(server)
 	int	count,
 		inHeaders;
 	char	*cp, *cp2;
-	int	_httpd_decode();
+	int	httpd_decode();
 
 
 	/*
@@ -397,7 +397,7 @@ int httpdReadRequest(server)
 	*/
 	count = 0;
 	inHeaders = 1;
-	while(_httpd_readLine(server, buf, HTTP_MAX_LEN) > 0)
+	while(httpd_readLine(server, buf, HTTP_MAX_LEN) > 0)
 	{
 		count++;
 
@@ -420,12 +420,12 @@ int httpdReadRequest(server)
 				server->request.method = HTTP_POST;
 			if (server->request.method == 0)
 			{
-				_httpd_net_write( server->clientSock,
+				httpd_net_write( server->clientSock,
 				      HTTP_METHOD_ERROR,
 				      strlen(HTTP_METHOD_ERROR));
-				_httpd_net_write( server->clientSock, cp, 
+				httpd_net_write( server->clientSock, cp,
 				      strlen(cp));
-				_httpd_writeErrorLog(server,LEVEL_ERROR, 
+				httpd_writeErrorLog(server,LEVEL_ERROR,
 					"Invalid method received");
 				return(-1);
 			}
@@ -437,7 +437,7 @@ int httpdReadRequest(server)
 				cp2++;
 			*cp2 = 0;
 			strncpy(server->request.path,cp,HTTP_MAX_URL);
-			_httpd_sanitiseUrl(server->request.path);
+			httpd_cleanUrl(server->request.path);
 			continue;
 		}
 
@@ -489,7 +489,7 @@ int httpdReadRequest(server)
 					char 	authBuf[100];
 
 					cp = index(cp,' ') + 1;
-					_httpd_decode(cp, authBuf, 100);
+					httpd_decode(cp, authBuf, 100);
 					server->request.authLength = 
 						strlen(authBuf);
 					cp = index(authBuf,':');
@@ -551,8 +551,8 @@ int httpdReadRequest(server)
 	if (server->request.contentLength > 0)
 	{
 		bzero(buf, HTTP_MAX_LEN);
-		_httpd_readBuf(server, buf, server->request.contentLength);
-		_httpd_storeData(server, buf);
+		httpd_readBuf(server, buf, server->request.contentLength);
+		httpd_storeData(server, buf);
 		
 	}
 
@@ -564,7 +564,7 @@ int httpdReadRequest(server)
 	{
 		*cp = 0;
 		cp++;
-		_httpd_storeData(server, cp);
+		httpd_storeData(server, cp);
 	}
 	return(0);
 }
@@ -573,7 +573,7 @@ int httpdReadRequest(server)
 void httpdEndRequest(server)
 	httpd	*server;
 {
-	_httpd_freeVariables(server->variables);
+	httpd_freeVariables(server->variables);
 	server->variables = NULL;
 	shutdown(server->clientSock,2);
 	close(server->clientSock);
@@ -584,7 +584,7 @@ void httpdEndRequest(server)
 void httpdFreeVariables(server)
         httpd   *server;
 {
-        _httpd_freeVariables(server->variables);
+        httpd_freeVariables(server->variables);
 }
 
 
@@ -628,7 +628,7 @@ int httpdAddFileContent(server, dir, name, indexFlag, preload, path)
 	httpDir	*dirPtr;
 	httpContent *newEntry;
 
-	dirPtr = _httpd_findContentDir(server, dir, HTTP_TRUE);
+	dirPtr = httpd_findContentDir(server, dir, HTTP_TRUE);
 	newEntry =  malloc(sizeof(httpContent));
 	if (newEntry == NULL)
 		return(-1);
@@ -666,7 +666,7 @@ int httpdAddWildcardContent(server, dir, preload, path)
 	httpDir	*dirPtr;
 	httpContent *newEntry;
 
-	dirPtr = _httpd_findContentDir(server, dir, HTTP_TRUE);
+	dirPtr = httpd_findContentDir(server, dir, HTTP_TRUE);
 	newEntry =  malloc(sizeof(httpContent));
 	if (newEntry == NULL)
 		return(-1);
@@ -706,7 +706,7 @@ int httpdAddCContent(server, dir, name, indexFlag, preload, function)
 	httpDir	*dirPtr;
 	httpContent *newEntry;
 
-		dirPtr = _httpd_findContentDir(server, dir, HTTP_TRUE);
+	dirPtr = httpd_findContentDir(server, dir, HTTP_TRUE);
 	newEntry =  malloc(sizeof(httpContent));
 	if (newEntry == NULL)
 		return(-1);
@@ -731,7 +731,7 @@ int httpdAddCWildcardContent(server, dir, preload, function)
 	httpDir	*dirPtr;
 	httpContent *newEntry;
 
-	dirPtr = _httpd_findContentDir(server, dir, HTTP_TRUE);
+	dirPtr = httpd_findContentDir(server, dir, HTTP_TRUE);
 	newEntry =  malloc(sizeof(httpContent));
 	if (newEntry == NULL)
 		return(-1);
@@ -756,7 +756,7 @@ int httpdAddStaticContent(server, dir, name, indexFlag, preload, data)
 	httpDir	*dirPtr;
 	httpContent *newEntry;
 
-	dirPtr = _httpd_findContentDir(server, dir, HTTP_TRUE);
+	dirPtr = httpd_findContentDir(server, dir, HTTP_TRUE);
 	newEntry =  malloc(sizeof(httpContent));
 	if (newEntry == NULL)
 		return(-1);
@@ -774,7 +774,7 @@ int httpdAddStaticContent(server, dir, name, indexFlag, preload, data)
 void httpdSendHeaders(server)
 	httpd	*server;
 {
-	_httpd_sendHeaders(server, 0, 0);
+	httpd_sendHeaders(server, 0, 0);
 }
 
 void httpdSetResponse(server, msg)
@@ -867,7 +867,7 @@ void httpdOutput(server, msg)
 	server->response.responseLength += strlen(buf);
 	if (server->response.headersSent == 0)
 		httpdSendHeaders(server);
-	_httpd_net_write( server->clientSock, buf, strlen(buf));
+	httpd_net_write( server->clientSock, buf, strlen(buf));
 }
 
 
@@ -896,7 +896,7 @@ void httpdPrintf(va_alist)
 		httpdSendHeaders(server);
 	vsnprintf(buf, HTTP_MAX_LEN, fmt, args);
 	server->response.responseLength += strlen(buf);
-	_httpd_net_write( server->clientSock, buf, strlen(buf));
+	httpd_net_write( server->clientSock, buf, strlen(buf));
 }
 
 
@@ -924,25 +924,25 @@ void httpdProcessRequest(server)
 		*cp = 0;
 	else
 		*(cp+1) = 0;
-	dir = _httpd_findContentDir(server, dirName, HTTP_FALSE);
+	dir = httpd_findContentDir(server, dirName, HTTP_FALSE);
 	if (dir == NULL)
 	{
-		_httpd_send404(server);
-		_httpd_writeAccessLog(server);
+		httpd_send404(server);
+		httpd_writeAccessLog(server);
 		return;
 	}
-	entry = _httpd_findContentEntry(server, dir, entryName);
+	entry = httpd_findContentEntry(server, dir, entryName);
 	if (entry == NULL)
 	{
-		_httpd_send404(server);
-		_httpd_writeAccessLog(server);
+		httpd_send404(server);
+		httpd_writeAccessLog(server);
 		return;
 	}
 	if (entry->preload)
 	{
 		if ((entry->preload)(server) < 0)
 		{
-			_httpd_writeAccessLog(server);
+			httpd_writeAccessLog(server);
 			return;
 		}
 	}
@@ -954,21 +954,21 @@ void httpdProcessRequest(server)
 			break;
 
 		case HTTP_STATIC:
-			_httpd_sendStatic(server, entry->data);
+			httpd_sendStatic(server, entry->data);
 			break;
 
 		case HTTP_FILE:
-			_httpd_sendFile(server, entry->path);
+			httpd_sendFile(server, entry->path);
 			break;
 
 		case HTTP_WILDCARD:
-			if (_httpd_sendDirectoryEntry(server,entry,entryName)<0)
+			if (httpd_sendDirectoryEntry(server,entry,entryName)<0)
 			{
-				_httpd_send404(server);
+				httpd_send404(server);
 			}
 			break;
 	}
-	_httpd_writeAccessLog(server);
+	httpd_writeAccessLog(server);
 }
 
 void httpdSetAccessLog(server, fp)

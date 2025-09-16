@@ -104,7 +104,7 @@ static int _isInCidrBlock(server, addr1, len1, addr2, len2)
 
 	if(len2 < len1)
 	{
-		_httpd_writeErrorLog(server,LEVEL_ERROR,
+		httpd_writeErrorLog(server,LEVEL_ERROR,
 		    "IP Address must be more specific than network block");
 		return(0);
 	}
@@ -146,13 +146,13 @@ httpAcl *httpdAddAcl(server, acl, cidr, action)
 	*/
 	if(scanCidr(cidr, &addr, &len) < 0)
 	{
-		_httpd_writeErrorLog(server,LEVEL_ERROR,
+		httpd_writeErrorLog(server,LEVEL_ERROR,
 			"Invalid IP address format");
 		return(NULL);
 	}
 	if (action != HTTP_ACL_PERMIT && action != HTTP_ACL_DENY)
 	{
-		_httpd_writeErrorLog(server,LEVEL_ERROR,
+		httpd_writeErrorLog(server,LEVEL_ERROR,
 			"Invalid acl action");
 		return(NULL);
 	}
@@ -212,8 +212,8 @@ int httpdCheckAcl(server, acl)
 	}
 	if (action == HTTP_ACL_DENY)
 	{
-		_httpd_send403(server);
-		_httpd_writeErrorLog(server,LEVEL_ERROR,
+		httpd_send403(server);
+		httpd_writeErrorLog(server,LEVEL_ERROR,
     			"Access denied by ACL");
 	}
 	return(action);
