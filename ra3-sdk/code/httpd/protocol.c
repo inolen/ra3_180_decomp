@@ -213,7 +213,7 @@ int httpd_decode (bufcoded, bufplain, outbufsize)
 
 	int nbytesdecoded, j;
 	register char *bufin = bufcoded;
-	register unsigned char *bufout = bufplain;
+	register unsigned char *bufout = (unsigned char *)bufplain;
 	register int nprbytes;
 
 	/*

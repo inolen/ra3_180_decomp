@@ -48,6 +48,9 @@
 #  include <varargs.h>
 #endif
 
+#ifdef _WIN32
+typedef int socklen_t;
+#endif
 
 char *httpdUrlEncode(str)
 	char	*str;
@@ -303,13 +306,79 @@ httpd *httpdCreate(host, port)
 	return(new);
 }
 
+void freeContent(entry)
+	httpContent *entry;
+{
+	if (entry == NULL)
+		return;
+
+	if (entry->data)
+		free(entry->data);
+
+	if (entry->name)
+		free(entry->name);
+
+	if (entry->path)
+		free(entry->path);
+
+	if (entry->next)
+		freeContent(entry->next);
+
+	entry->next = NULL;
+	entry->data = entry->name = entry->path = NULL;
+
+	free(entry);
+}
+
+
+void freeDir(dir)
+	httpDir	*dir;
+{
+	if (dir == NULL)
+		return;
+
+	if (dir->children)
+		freeDir(dir->children);
+
+	if (dir->entries)
+		freeContent(dir->entries);
+
+	if (dir->name)
+		free(dir->name);
+
+	if (dir->next)
+		freeDir(dir->next);
+
+	dir->name = NULL;
+	dir->next = NULL;
+	free(dir);
+}
+
+
 void httpdDestroy(server)
 	httpd	*server;
 {
 	if (server == NULL)
 		return;
+
+	if (server->serverSock)
+	{
+		shutdown(server->serverSock, 2);
+		close(server->serverSock);
+	}
+
+	if (server->clientSock)
+	{
+		shutdown(server->clientSock, 2);
+		close(server->clientSock);
+	}
+
+	if (server->content)
+		freeDir(server->content);
+
 	if (server->host)
 		free(server->host);
+
 	free(server);
 }
 
@@ -320,14 +389,22 @@ int httpdGetConnection(server, timeout)
 	struct	timeval *timeout;
 {
 	int	result;
+	struct	timeval no_timeout;
 	fd_set	fds;
 	struct  sockaddr_in     addr;
-	size_t  addrLen;
+	socklen_t  addrLen;
 	char	*ipaddr;
+
+	no_timeout.tv_usec = no_timeout.tv_sec = 0;
+
+	if (timeout == NULL)
+		timeout = &no_timeout;
 
 	FD_ZERO(&fds);
 	FD_SET(server->serverSock, &fds);
+
 	result = 0;
+
 	while(result == 0)
 	{
 		result = select(server->serverSock + 1, &fds, 0, 0, timeout);
@@ -385,8 +462,7 @@ int httpdReadRequest(server)
 	/*
 	** Setup for a standard response
 	*/
-	strcpy(server->response.headers,
-		"Server: Hughes Technologies Embedded Server\n"); 
+	strcpy(server->response.headers, "Server: RA3 Embedded HTTPd\n");
 	strcpy(server->response.contentType, "text/html");
 	strcpy(server->response.response,"200 Output Follows\n");
 	server->response.headersSent = 0;
@@ -919,7 +995,10 @@ void httpdProcessRequest(server)
 		printf("Invalid request path '%s'\n",dirName);
 		return;
 	}
-	strncpy(entryName, cp + 1, HTTP_MAX_URL);
+	if (cp[1])
+		strncpy(entryName, cp + 1, HTTP_MAX_URL);
+	else
+		strncpy(entryName, "index.html", HTTP_MAX_URL);
 	if (cp != dirName)
 		*cp = 0;
 	else

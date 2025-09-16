@@ -74,7 +74,7 @@ extern "C" {
 #define HTTP_WILDCARD		5
 #define HTTP_C_WILDCARD		6
 
-#define HTTP_METHOD_ERROR "\n<B>ERROR : Method Not Implemented</B>\n\n"
+#define HTTP_METHOD_ERROR "\nERROR : Method Not Implemented\n\n"
 
 #define httpdRequestMethod(s) 		s->request.method
 #define httpdRequestPath(s)		s->request.path

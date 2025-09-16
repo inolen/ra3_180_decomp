@@ -44,10 +44,10 @@
 
 static int scanCidr(val, result, length)
 	char	*val;
-	u_int	*result,
+	unsigned int	*result,
 		*length;
 {
-	u_int	res, res1, res2, res3, res4, res5;
+	unsigned int	res, res1, res2, res3, res4, res5;
 	char	*cp;
 
 	cp = val;
@@ -144,7 +144,7 @@ httpAcl *httpdAddAcl(server, acl, cidr, action)
 	/*
 	** Check the ACL info is reasonable
 	*/
-	if(scanCidr(cidr, &addr, &len) < 0)
+	if(scanCidr(cidr, (unsigned int *)&addr, (unsigned int *)&len) < 0)
 	{
 		httpd_writeErrorLog(server,LEVEL_ERROR,
 			"Invalid IP address format");
@@ -198,7 +198,7 @@ int httpdCheckAcl(server, acl)
 
 
 	action = HTTP_ACL_DENY;
-	scanCidr(server->clientAddr, &addr, &len);
+	scanCidr(server->clientAddr, (unsigned int *)&addr, (unsigned int *)&len);
 	cur = acl;
 	while(cur)
 	{
