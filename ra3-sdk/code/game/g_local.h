@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // g_local.h -- local definitions for game module
 
 #include "q_shared.h"
+#include "arena_common.h"
 #include "bg_public.h"
 #include "g_public.h"
 
@@ -255,39 +256,6 @@ typedef struct {
 #define MAX_TEAMNAME		32
 #define MAX_NETNAME			36
 #define	MAX_VOTE_COUNT		3
-
-enum {
-	TS_WARMUP,
-	TS_MATCH,
-	TS_ROUND,
-	TS_NUM_PERIODS,
-};
-
-enum {
-	TS_KILLS,
-	TS_DEATHS,
-	TS_MGSHOT,
-	TS_MGHIT,
-	TS_SGSHOT,
-	TS_SGHIT,
-	TS_GLHIT,
-	TS_GLSHOT,
-	TS_GLSPLASH,
-	TS_RLSHOT,
-	TS_RLHIT,
-	TS_RLSPLASH,
-	TS_RGSHOT,
-	TS_RGHIT,
-	TS_LGSHOT,
-	TS_LGHIT,
-	TS_PGSHOT,
-	TS_PGHIT,
-	TS_AWARDS1,
-	TS_AWARDS2,
-	TS_DMGTAKEN,
-	TS_DMGGIVEN,
-	TS_NUM_STATS,
-};
 
 typedef enum {
 	INVITE_NONE,
@@ -975,23 +943,6 @@ const char *current_mapname();
 void load_config(int numArenas);
 const char *get_next_map(const char *map);
 void load_motd();
-
-//
-// arena_common.c
-//
-enum {
-	PROTECT_NONE,
-	PROTECT_SELF_AND_TEAM,
-	PROTECT_TEAM,
-};
-
-extern char *arena_strings[];
-extern char *protect[];
-
-const char *arenatype_to_string(int type);
-char *encode_command(char *cmd, int key);
-int encode_int(int value, int key);
-int decode_int(int value, int key);
 
 // ai_main.c
 #define MAX_FILEPATH			144

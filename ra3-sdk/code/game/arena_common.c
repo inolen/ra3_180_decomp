@@ -1,22 +1,24 @@
 #include "q_shared.h"
-#include "bg_public.h"
+#include "arena_common.h"
 
-char *arena_strings[5] = {
+char *arena_strings[AT_MAX_ARENA_TYPE + 1] = {
 	"Rocket Arena",
 	"Clan Arena",
 	"Red Rover",
 	"Practice Arena",
-	NULL };
+	NULL,
+ };
 
 const char *arenatype_to_string( int type ) {
 	return type < 0 || type >= AT_MAX_ARENA_TYPE ? "?" : arena_strings[type];
 }
 
-char *protect[4] = {
+char *protect[PM_MAX_PROTECT_MODE + 1] = {
 	"Damage everyone",
 	"Don't damage self or team",
 	"Damage self, not team",
-	NULL };
+	NULL,
+ };
 
 char *encode_command( char *cmd, int key ) {
 	static char cmdhold[128];
