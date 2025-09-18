@@ -29,7 +29,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 //==================================================================
 
 // the "gameversion" client command will print this plus compile date
-#define	GAMEVERSION	"baseq3"
+#define GAMEVERSION "RA3 1.8"
+#define GAMEDATE    "Jan 11 2009"
 
 #define BODY_QUEUE_SIZE		8
 
