@@ -67,8 +67,8 @@ typedef struct ipFilter_s
 
 #define	MAX_IPFILTERS	1024
 
-static ipFilter_t	ipFilters[MAX_IPFILTERS] __attribute((unused));
-static int			numIPFilters __attribute((unused));
+static ipFilter_t	ipFilters[MAX_IPFILTERS] __attribute__((unused));
+static int			numIPFilters __attribute__((unused));
 
 /*
 =================

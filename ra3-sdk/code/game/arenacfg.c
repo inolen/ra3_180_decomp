@@ -17,7 +17,7 @@ typedef struct defblock_s {
 	union {
 		struct defblock_s *block;
 		char *str;
-	};
+	} value;
 } defblock_t;
 
 typedef struct {
@@ -194,7 +194,7 @@ void get_settings( defblock_t *blocks, int numBlocks ) {
 				weapon = i + WP_MACHINEGUN;
 			}
 
-			if ( has_val( block->str, va( "%d", weapon ) ) ) {
+			if ( has_val( block->value.str, va( "%d", weapon ) ) ) {
 				weapons_mask |= weapon_vals[i];
 			}
 		}
@@ -202,134 +202,134 @@ void get_settings( defblock_t *blocks, int numBlocks ) {
 		weapons = weapons_mask;
 	}
 	if ( ( block = find_key( "gametype", DT_STRING, blocks, numBlocks ) ) ) {
-		game_type_string = get_val( block->str, 0 );
+		game_type_string = get_val( block->value.str, 0 );
 		game_type = arenatype_from_string( game_type_string );
 	}
 	if ( ( block = find_key( "armor", DT_STRING, blocks, numBlocks ) ) ) {
-		armor = atoi( get_val( block->str, 0 ) );
+		armor = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "health", DT_STRING, blocks, numBlocks ) ) ) {
-		health = atoi( get_val( block->str, 0 ) );
+		health = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "minping", DT_STRING, blocks, numBlocks ) ) ) {
-		minping = atoi( get_val( block->str, 0 ) );
+		minping = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "maxping", DT_STRING, blocks, numBlocks ) ) ) {
-		maxping = atoi( get_val( block->str, 0 ) );
+		maxping = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "playersperteam", DT_STRING, blocks, numBlocks ) ) ) {
-		playersperteam = atoi( get_val( block->str, 0 ) );
+		playersperteam = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "rounds", DT_STRING, blocks, numBlocks ) ) ) {
-		rounds = atoi( get_val( block->str, 0 ) );
+		rounds = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "rocketspeed", DT_STRING, blocks, numBlocks ) ) ) {
-		rocket_speed = atoi( get_val( block->str, 0 ) );
+		rocket_speed = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "shells", DT_STRING, blocks, numBlocks ) ) ) {
-		shells = atoi( get_val( block->str, 0 ) );
+		shells = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "bullets", DT_STRING, blocks, numBlocks ) ) ) {
-		bullets = atoi( get_val( block->str, 0 ) );
+		bullets = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "slugs", DT_STRING, blocks, numBlocks ) ) ) {
-		slugs = atoi( get_val( block->str, 0 ) );
+		slugs = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "grenades", DT_STRING, blocks, numBlocks ) ) ) {
-		grenades = atoi( get_val( block->str, 0 ) );
+		grenades = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "rockets", DT_STRING, blocks, numBlocks ) ) ) {
-		rockets = atoi( get_val( block->str, 0 ) );
+		rockets = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "cells", DT_STRING, blocks, numBlocks ) ) ) {
-		cells = atoi( get_val( block->str, 0 ) );
+		cells = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "plasma", DT_STRING, blocks, numBlocks ) ) ) {
-		plasma = atoi( get_val( block->str, 0 ) );
+		plasma = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "bfgammo", DT_STRING, blocks, numBlocks ) ) ) {
-		bfgammo = atoi( get_val( block->str, 0 ) );
+		bfgammo = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "fastswitch", DT_STRING, blocks, numBlocks ) ) ) {
-		fastswitch = atoi( get_val( block->str, 0 ) );
+		fastswitch = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "armorprotect", DT_STRING, blocks, numBlocks ) ) ) {
-		armorprotect = atoi( get_val( block->str, 0 ) );
+		armorprotect = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "healthprotect", DT_STRING, blocks, numBlocks ) ) ) {
-		healthprotect = atoi( get_val( block->str, 0 ) );
+		healthprotect = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "fallingdamage", DT_STRING, blocks, numBlocks ) ) ) {
-		fallingdamage = atoi( get_val( block->str, 0 ) );
+		fallingdamage = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotinggametype", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_gametype = atoi( get_val( block->str, 0 ) );
+		allow_voting_gametype = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotinghealtharmor", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_healtharmor = atoi( get_val( block->str, 0 ) );
+		allow_voting_healtharmor = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingping", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_ping = atoi( get_val( block->str, 0 ) );
+		allow_voting_ping = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingplayersperteam", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_playersperteam = atoi( get_val( block->str, 0 ) );
+		allow_voting_playersperteam = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingrounds", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_rounds = atoi( get_val( block->str, 0 ) );
+		allow_voting_rounds = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingmaxteams", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_maxteams = atoi( get_val( block->str, 0 ) );
+		allow_voting_maxteams = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotinghealtharmorprotect", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_healtharmorprotect = atoi( get_val( block->str, 0 ) );
+		allow_voting_healtharmorprotect = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingweapons", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_weapons = atoi( get_val( block->str, 0 ) );
+		allow_voting_weapons = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingfallingdamage", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_fallingdamage = atoi( get_val( block->str, 0 ) );
+		allow_voting_fallingdamage = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotinggrapple", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_grapple = atoi( get_val( block->str, 0 ) );
+		allow_voting_grapple = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingexcessive", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_excessive = atoi( get_val( block->str, 0 ) );
+		allow_voting_excessive = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingcompetitionmode", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_competitionmode = atoi( get_val( block->str, 0 ) );
+		allow_voting_competitionmode = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotinglockarena", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_lockarena = atoi( get_val( block->str, 0 ) );
+		allow_voting_lockarena = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "lockarena", DT_STRING, blocks, numBlocks ) ) ) {
-		lock_arena = atoi( get_val( block->str, 0 ) );
+		lock_arena = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "lockcount", DT_STRING, blocks, numBlocks ) ) ) {
-		lock_count = atoi( get_val( block->str, 0 ) );
+		lock_count = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "competitionmode", DT_STRING, blocks, numBlocks ) ) ) {
-		competition_mode = atoi( get_val( block->str, 0 ) );
+		competition_mode = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "unbalanced", DT_STRING, blocks, numBlocks ) ) ) {
-		unbalanced = atoi( get_val( block->str, 0 ) );
+		unbalanced = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "excessive", DT_STRING, blocks, numBlocks ) ) ) {
-		excessive = atoi( get_val( block->str, 0 ) );
+		excessive = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "maxplayers", DT_STRING, blocks, numBlocks ) ) ) {
-		maxplayers = atoi( get_val( block->str, 0 ) );
+		maxplayers = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "roundtimer", DT_STRING, blocks, numBlocks ) ) ) {
-		roundtimer = atoi( get_val( block->str, 0 ) );
+		roundtimer = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingroundtimer", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_roundtimer = atoi( get_val( block->str, 0 ) );
+		allow_voting_roundtimer = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "matchtimer", DT_STRING, blocks, numBlocks ) ) ) {
-		matchtimer = atoi( get_val( block->str, 0 ) );
+		matchtimer = atoi( get_val( block->value.str, 0 ) );
 	}
 	if ( ( block = find_key( "allowvotingmatchtimer", DT_STRING, blocks, numBlocks ) ) ) {
-		allow_voting_matchtimer = atoi( get_val( block->str, 0 ) );
+		allow_voting_matchtimer = atoi( get_val( block->value.str, 0 ) );
 	}
 }
 
@@ -393,11 +393,11 @@ void set_config( int first_arena, int last_arena ) {
 		get_settings( definition_blocks, num_definition_blocks );
 
 		if ( map_block ) {
-			get_settings( map_block->block, map_block->numValues );
+			get_settings( map_block->value.block, map_block->numValues );
 		}
 
 		if ( map_block && ( arenablock = arena_blocks[i] ) ) {
-			get_settings( arenablock->block, arenablock->numValues );
+			get_settings( arenablock->value.block, arenablock->numValues );
 		}
 
 		level.arenas[i].settings.weapons = weapons;
@@ -511,6 +511,8 @@ defblock_t *new_def_item( defblock_t *block, char *key ) {
 	return self;
 }
 
+#ifndef Q3_VM
+
 int read_block( FILE *fp, defblock_t *block ) {
 	defblock_t tmpblocks[MAX_DEF_DEPTH][128];
 	char line[1024];
@@ -569,7 +571,7 @@ int read_block( FILE *fp, defblock_t *block ) {
 
 					/* init temporary storage for nested values */
 					item->type = DT_BLOCK;
-					item->block = tmpblocks[depth];
+					item->value.block = tmpblocks[depth];
 
 					/* push state to stack */
 					stack[depth].count = count;
@@ -578,7 +580,7 @@ int read_block( FILE *fp, defblock_t *block ) {
 
 					/* init state for nested value */
 					count = 0;
-					block = item->block;
+					block = item->value.block;
 					item = new_def_item( block++, tmpkey );
 					depth += 1;
 
@@ -593,7 +595,7 @@ int read_block( FILE *fp, defblock_t *block ) {
 
 					/* init temporary storage for value */
 					item->type = DT_STRING;
-					item->str = tmpstr;
+					item->value.str = tmpstr;
 					tmpstr[0] = 0;
 
 					state = 1;
@@ -608,8 +610,8 @@ int read_block( FILE *fp, defblock_t *block ) {
 					/* copy nested values from temporary storage */
 					item = stack[depth].item;
 					item->numValues = count;
-					item->block = G_Alloc( count * sizeof( defblock_t ) );
-					memcpy( item->block, tmpblocks[depth], count * sizeof( defblock_t ) );
+					item->value.block = G_Alloc( count * sizeof( defblock_t ) );
+					memcpy( item->value.block, tmpblocks[depth], count * sizeof( defblock_t ) );
 
 					/* setup next item */
 					block = stack[depth].block;
@@ -625,8 +627,8 @@ int read_block( FILE *fp, defblock_t *block ) {
 			} else if ( state == 1 ) {
 				if ( tok[0] == ';' ) {
 					/* copy value from temporary storage */
-					item->str = G_Alloc( strlen( tmpstr ) + 1 );
-					strcpy( item->str, tmpstr );
+					item->value.str = G_Alloc( strlen( tmpstr ) + 1 );
+					strcpy( item->value.str, tmpstr );
 
 					/* setup next item */
 					item = new_def_item( block++, tmpkey );
@@ -634,7 +636,7 @@ int read_block( FILE *fp, defblock_t *block ) {
 					count += 1;
 				} else {
 					/* append token to value */
-					add_val( item->str, tok );
+					add_val( item->value.str, tok );
 					item->numValues += 1;
 				}
 			}
@@ -657,6 +659,8 @@ void read_config( FILE *fp ) {
 	num_definition_blocks += n;
 }
 
+#endif
+
 const char *current_mapname() {
 	static char mapname[128];
 	char info[1024];
@@ -675,7 +679,9 @@ void load_config( int numArenas ) {
 	char tmpbuf[8192];
 	char cfgname[4096];
 	char cfgpath[4096];
+#ifndef Q3_VM
 	FILE *fp;
+#endif
 	const char *mapname;
 	const defblock_t *mapblock;
 	const defblock_t *arenablock;
@@ -692,6 +698,7 @@ void load_config( int numArenas ) {
 		memcpy( cfgname, "arena.cfg", 10 );
 	}
 
+#ifndef Q3_VM
 	sprintf( cfgpath, "%s%s%s%s%s", fs_homepath.string, pathsep, fs_game.string, pathsep, cfgname );
 
 	if ( !( fp = fopen( cfgpath, "r" ) ) ) {
@@ -704,11 +711,12 @@ void load_config( int numArenas ) {
 	}
 	read_config( fp );
 	fclose( fp );
+#endif
 
 	mapname = current_mapname();
 
 	if ( ( block = find_key( "votetries", DT_STRING, definition_blocks, num_definition_blocks ) ) ) {
-		votetries_setting = atoi( get_val( block->str, 0 ) );
+		votetries_setting = atoi( get_val( block->value.str, 0 ) );
 	}
 
 	if ( ( map_loop = find_key( "maploop", DT_STRING, definition_blocks, num_definition_blocks ) ) ) {
@@ -718,9 +726,9 @@ void load_config( int numArenas ) {
 	}
 
 	if ( ( block = find_key( "defpickup", DT_STRING, definition_blocks, num_definition_blocks ) ) ) {
-		G_LogPrintf( "Default pickup mode is: %s\n", get_val( block->str, 0 ) );
+		G_LogPrintf( "Default pickup mode is: %s\n", get_val( block->value.str, 0 ) );
 
-		def_pickup_type = arenatype_from_string( get_val( block->str, 0 ) );
+		def_pickup_type = arenatype_from_string( get_val( block->value.str, 0 ) );
 	}
 
 	arena_blocks = G_Alloc( sizeof( defblock_t * ) * numArenas );
@@ -731,6 +739,7 @@ void load_config( int numArenas ) {
 		if ( len > 0 ) {
 			trap_FS_Read( tmpbuf, len, f );
 
+#ifndef Q3_VM
 			if ( ( fp = fopen( "arena.tmp", "w" ) ) ) {
 				fwrite( tmpbuf, len, 1, fp );
 				fclose( fp );
@@ -745,6 +754,7 @@ void load_config( int numArenas ) {
 			fp = fopen( "arena.tmp", "r" );
 			read_config( fp );
 			fclose( fp );
+#endif
 
 			mapblock = find_key( mapname, DT_BLOCK, definition_blocks, num_definition_blocks );
 
@@ -758,7 +768,7 @@ void load_config( int numArenas ) {
 		map_block = mapblock;
 
 		for ( i = 0; i < numArenas; i++ ) {
-			arenablock = find_key( va( "%d", i ), DT_BLOCK, mapblock->block, mapblock->numValues );
+			arenablock = find_key( va( "%d", i ), DT_BLOCK, mapblock->value.block, mapblock->numValues );
 			arena_blocks[i] = arenablock;
 		}
 	} else {
@@ -776,16 +786,16 @@ const char *get_next_map( const char *map ) {
 		return current_mapname();
 	}
 
-	if ( !has_val( map_loop->str, map ) ) {
-		return get_val( map_loop->str, 0 );
+	if ( !has_val( map_loop->value.str, map ) ) {
+		return get_val( map_loop->value.str, 0 );
 	}
 
 	for ( i = 0; i < map_loop->numValues; i++ ) {
-		if ( !strcmp( map, get_val( map_loop->str, i ) ) ) {
-			next = get_val( map_loop->str, ++i );
+		if ( !strcmp( map, get_val( map_loop->value.str, i ) ) ) {
+			next = get_val( map_loop->value.str, ++i );
 
 			if ( !*next ) {
-				return get_val( map_loop->str, 0 );
+				return get_val( map_loop->value.str, 0 );
 			}
 
 			return next;

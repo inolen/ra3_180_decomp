@@ -590,6 +590,8 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 UpdateDBID
 ===========
 */
+#ifndef Q3_VM
+
 int UpdateDBID( gclient_t *client, char *userinfo ) {
 	char guid[32];
 	char buf[2048];
@@ -702,6 +704,8 @@ int UpdateDBID( gclient_t *client, char *userinfo ) {
 	return id;
 }
 
+#endif
+
 /*
 ===========
 ClientUserInfoChanged
@@ -760,6 +764,7 @@ void ClientUserinfoChanged( int clientNum ) {
 	s = Info_ValueForKey( userinfo, "name" );
 	ClientCleanName( s, client->pers.netname, sizeof( client->pers.netname ) );
 
+#ifndef Q3_VM
 	if ( g_trackPlayers.integer ) {
 		if ( !client->pers.dbId ) {
 			id = UpdateDBID( client, userinfo );
@@ -779,6 +784,7 @@ void ClientUserinfoChanged( int clientNum ) {
 			}
 		}
 	}
+#endif
 
 	if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
 		if ( client->sess.spectatorState == SPECTATOR_SCOREBOARD ) {
@@ -1204,7 +1210,10 @@ void ClientDisconnect( int clientNum ) {
 
 	G_NewTeamCaptain( ent );
 	G_ResetTeamName( ent );
+
+#ifndef VQ3
 	G_ResetPip( ent );
+#endif
 
 	memset( ent->client->pers.ignore, 0, sizeof( ent->client->pers.ignore ) );
 
@@ -1224,6 +1233,7 @@ void ClientDisconnect( int clientNum ) {
 		tent->s.clientNum = ent->s.clientNum;
 	}
 
+#ifndef Q3_VM
 	// update play time statistics
 	if ( ent->client->pers.dbId && g_trackPlayers.integer ) {
 		err = NULL;
@@ -1254,6 +1264,7 @@ void ClientDisconnect( int clientNum ) {
 			G_WriteSession( ent->client );
 		}
 	}
+#endif
 
 	// remove client from top shots
 	for ( j = 0; j < WP_NUM_WEAPONS; j++ ) {

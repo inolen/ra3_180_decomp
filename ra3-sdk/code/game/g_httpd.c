@@ -1,8 +1,8 @@
+#ifndef Q3_VM
+
 #include "g_local.h"
 
 #include "../httpd/httpd.h"
-
-#ifndef Q3_VM
 
 /* .bss = 0x001587e4 */
 sqlite3 *httpdDB = NULL;

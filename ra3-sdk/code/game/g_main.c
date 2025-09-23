@@ -23,6 +23,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "g_local.h"
 
+#ifndef Q3_VM
+
 #include "../lua/lauxlib.h"
 #include "../lua/lualib.h"
 
@@ -64,6 +66,8 @@ static const char *statsNames[TS_NUM_STATS] = {
 	"TS_DMGTAKEN",
 	"TS_DMGGIVEN",
 };
+
+#endif
 
 level_locals_t	level;
 
@@ -448,6 +452,8 @@ void G_UpdateCvars( void ) {
 G_LoadLua
 ============
 */
+#ifndef Q3_VM
+
 int G_LoadLua( char *path ) {
 	char *buf;
 	fileHandle_t f;
@@ -470,6 +476,8 @@ int G_LoadLua( char *path ) {
 
 	return ret;
 }
+
+#endif
 
 /*
 ============
@@ -555,6 +563,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 
 	G_InitWorldSession();
 
+#ifndef Q3_VM
 	// initialize sqlite
 	if ( !G_OpenDB( &level.db ) ) {
 		// FIXME err is NULL
@@ -562,10 +571,12 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	} else {
 		G_LogPrintf( "<DB> Database open: %s/%s/ra3.db.\n", fs_homepath.string, fs_game.string );
 	}
+#endif
 
 	// set default weapon parameters
 	G_SetWeaponDefaults();
 
+#ifndef Q3_VM
 	// initialize lua
 	level.lua = luaL_newstate();
 
@@ -588,7 +599,9 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 			G_LogPrintf( "<LUA> %s.\n", lua_tolstring( level.lua, -1, 0 ) );
 		}
 	}
+#endif
 
+#ifndef Q3_VM
 	// validate sql tables
 	for ( i = 0; i < NUM_TABLES; i++ ) {
 		G_LogPrintf( "<DB> Checking %s table... ", tblNames[i] );
@@ -649,6 +662,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 			G_LogPrintf( "FOUND.\n" );
 		}
 	}
+#endif
 
 	// initialize all entities for this game
 	memset( g_entities, 0, MAX_GENTITIES * sizeof(g_entities[0]) );
@@ -710,6 +724,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 
 	trap_Cvar_Set( "sv_floodprotect", "0" );
 
+#ifndef Q3_VM
 	if ( g_dedicated.integer ) {
 		G_InitMutexes();
 		G_InitThreads();
@@ -737,6 +752,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 			}
 		}
 	}
+#endif
 
 	G_RemapTeamShaders();
 }
@@ -760,6 +776,7 @@ void G_ShutdownGame( int restart ) {
 
 	G_Printf( "==== ShutdownGame ====\n" );
 
+#ifndef Q3_VM
 	if ( g_trackPlayers.integer ) {
 		for ( i = 0; i < level.maxclients; i++ ) {
 			if ( level.clients[i].pers.connected != CON_CONNECTED && level.clients[i].pers.connected != CON_CONNECTING ) {
@@ -802,6 +819,7 @@ void G_ShutdownGame( int restart ) {
 		G_ExitThreads();
 		G_DestroyMutexes();
 	}
+#endif
 
 	if ( level.logFile ) {
 		G_LogPrintf("ShutdownGame:\n" );

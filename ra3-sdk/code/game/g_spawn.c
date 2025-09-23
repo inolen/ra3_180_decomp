@@ -543,7 +543,11 @@ void SP_worldspawn( void ) {
 	// make some data visible to connecting client
 	trap_SetConfigstring( CS_GAME_VERSION, GAME_VERSION );
 
+#ifdef Q3_VM
+	Com_sprintf( version, sizeof( version ), "%d.%d %d", 1, 8, 0 );
+#else
 	sprintf( version, "%d.%d %d", 1, 8, 0 );
+#endif
 	trap_SetConfigstring( 0x300, version );
 	trap_SetConfigstring( 0x301, g_compmodeBlackout.string );
 

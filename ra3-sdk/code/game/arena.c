@@ -645,7 +645,11 @@ void send_voteinfo_to_arena( int arenaNum ) {
 	ballot = &level.arenas[arenaNum].ballot;
 	typeChanged = 0;
 
+#ifdef Q3_VM
+	Com_sprintf( voteinfo, sizeof( voteinfo ), "voteon \"%s\" ", level.arenas[arenaNum].voteCaller->client->pers.netname );
+#else
 	sprintf( voteinfo, "voteon \"%s\" ", level.arenas[arenaNum].voteCaller->client->pers.netname );
+#endif
 
 	if ( settings->type != ballot->type ) {
 		Q_strcat( voteinfo, sizeof( voteinfo ), va( "\\type\\%d", ballot->type ) );
@@ -892,7 +896,9 @@ void apply_settings_changes( int arenaNum, arenaSettings_t *ballot ) {
 
 			ent->client->ps.persistant[PERS_TEAM] = TEAM_SPECTATOR;
 
+#ifndef VQ3
 			G_ResetPip( ent );
+#endif
 		}
 
 		for ( i = 0, ent = g_entities; i < level.maxclients; i++, ent++ ) {
@@ -1216,7 +1222,9 @@ void G_LeaveTeam( gentity_t *ent ) {
 	G_ResetTeamName( ent );
 	memset( level.teams[ent->client->ps.persistant[PERS_TEAM]].invites, 0, sizeof( level.teams[0].invites ) );
 
+#ifndef VQ3
 	G_ResetPip( ent );
+#endif
 
 	ent->client->ps.persistant[PERS_TEAM] = 0;
 	trap_SendServerCommand( ent - g_entities, "linepos -1" );
@@ -1234,7 +1242,9 @@ void Cmd_LeaveArena_f( gentity_t *ent ) {
 	G_ResetTeamName( ent );
 	memset( level.teams[ent->client->ps.persistant[PERS_TEAM]].invites, 0, sizeof( level.teams[0].invites ) );
 
+#ifndef VQ3
 	G_ResetPip( ent );
+#endif
 
 	ent->client->ps.persistant[PERS_TEAM] = 0;
 	ent->client->ps.persistant[PERS_ARENA] = 0;
@@ -2557,7 +2567,11 @@ void Cmd_Aliases_f( gentity_t *ent ) {
 			strcpy( aliases[i], Info_ValueForKey( buf, va( "a%d", i ) ) );
 
 			if ( *aliases[i] ) {
+#ifdef Q3_VM
+				Com_sprintf( tmp, sizeof( tmp ), " %s\n", aliases[i] );
+#else
 				sprintf( tmp, " %s\n", aliases[i] );
+#endif
 				strcpy( fmt + len, tmp );
 				len += strlen( tmp );
 			}
@@ -3406,13 +3420,21 @@ void G_ShowVotes( int arenaNum, const arenaSettings_t *ballot ) {
 		if ( level.arenas[arenaNum].settings.roundtimer <= 0 ) {
 			strcpy( tmpa, "Off" );
 		} else {
+#ifdef Q3_VM
+			Com_sprintf( tmpa, sizeof( tmpa ), "%ds", level.arenas[arenaNum].settings.roundtimer );
+#else
 			sprintf( tmpa, "%ds", level.arenas[arenaNum].settings.roundtimer );
+#endif
 		}
 
 		if ( ballot->roundtimer <= 0 ) {
 			strcpy( tmpb, "Off" );
 		} else {
+#ifdef Q3_VM
+			Com_sprintf( tmpb, sizeof( tmpb ), "%ds", ballot->roundtimer );
+#else
 			sprintf( tmpb, "%ds", ballot->roundtimer );
+#endif
 		}
 
 		show_string( va( "print \"Settings changed: Round timer from %s to %s\n\"",
@@ -3424,13 +3446,21 @@ void G_ShowVotes( int arenaNum, const arenaSettings_t *ballot ) {
 		if ( level.arenas[arenaNum].settings.matchtimer <= 0 ) {
 			strcpy( tmpb, "Off" );
 		} else {
+#ifdef Q3_VM
+			Com_sprintf( tmpb, sizeof( tmpb ), "%ds", level.arenas[arenaNum].settings.matchtimer );
+#else
 			sprintf( tmpb, "%ds", level.arenas[arenaNum].settings.matchtimer );
+#endif
 		}
 
 		if ( ballot->matchtimer <= 0 ) {
 			strcpy( tmpa, "Off" );
 		} else {
+#ifdef Q3_VM
+			Com_sprintf( tmpa, sizeof( tmpa ), "%ds", ballot->matchtimer );
+#else
 			sprintf( tmpa, "%ds", ballot->matchtimer );
+#endif
 		}
 
 		show_string( va( "print \"Settings changed: Match timer from %s to %s\n\"",

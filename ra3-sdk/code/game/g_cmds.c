@@ -1180,6 +1180,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		return;
 	}
 
+#ifndef Q3_VM
 	// query available commands
 	q = sqlite3_mprintf( "SELECT Votestring,Description FROM %s", tblNames[TBL_VOTES] );
 	if ( sqlite3_get_table( level.db, q, &res, &rows, &cols, &err ) ) {
@@ -1254,6 +1255,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 			break;
 		}
 	}
+#endif
 
 	if ( !found ) {
 		trap_SendServerCommand( ent - g_entities, "print \"Invalid vote string.\n\"" );
@@ -1262,11 +1264,15 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 			trap_SendServerCommand( ent - g_entities, va( "print \"%20.20s - %s\n\"", res[( i + 1 ) * cols],
 			                                              res[( i + 1 ) * cols + 1] ) );
 		}
+#ifndef Q3_VM
 		sqlite3_free_table( res );
+#endif
 		return;
 	}
 
+#ifndef Q3_VM
 	sqlite3_free_table( res );
+#endif
 
 	if ( Q_strrchr( arg1, ';' ) || Q_strrchr( arg2, ';' ) ) {
 		trap_SendServerCommand( ent - g_entities, "print \"Invalid vote string.\n\"" );
@@ -1277,6 +1283,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	len3 = strlen( arg3 );
 	len2 = strlen( arg2 );
 
+#ifndef Q3_VM
 	// query lua command / percentage parameters for the vote
 	q = sqlite3_mprintf( "SELECT Command, Percentage FROM %s WHERE Votestring='%s'", tblNames[TBL_VOTES], arg1 );
 	if ( sqlite3_get_table( level.db, q, &res, &rows, &cols, &err ) ) {
@@ -1294,6 +1301,9 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	}
 
 	sqlite3_free_table( res );
+#else
+	level.votePassPercent = -1;
+#endif
 
 	// handle command
 	if ( !Q_stricmp( arg1, "map" ) ) {
@@ -1384,6 +1394,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s %s", command, arg2, arg3 );
 	}
 
+#ifndef Q3_VM
 	// run custom lua command
 	if ( level.lua && strstr( command, ".lua" ) ) {
 		if ( !G_LoadLua( va( "scripts/%s", command ) ) ) {
@@ -1418,6 +1429,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 			             lua_tolstring( level.lua, -1, NULL ) );
 		}
 	}
+#endif
 
 	// start the vote
 	ent->client->pers.votesRemaining--;
@@ -1739,6 +1751,8 @@ void Cmd_Start_f( gentity_t *ent ) {
 	}
 }
 
+#ifndef VQ3
+
 /*
 =================
 Cmd_PIP_f
@@ -1952,6 +1966,8 @@ void Cmd_PipStop_f( gentity_t *ent ) {
 	G_ClientSpy( ent - g_entities, spyeeNum, 0 );
 }
 
+#endif
+
 /*
 =================
 ClientCommand
@@ -2056,6 +2072,7 @@ void ClientCommand( int clientNum ) {
 		Cmd_Ignore_f( ent );
 		return;
 	}
+#ifndef VQ3
 	if ( !Q_stricmp( cmd, encode_command( "pip", sessionKey ) ) ) {
 		Cmd_PIP_f( ent );
 		return;
@@ -2064,6 +2081,7 @@ void ClientCommand( int clientNum ) {
 		Cmd_PipStop_f( ent );
 		return;
 	}
+#endif
 	if ( !Q_stricmp( cmd, "refpaks" ) ) {
 		Cmd_ReferencedPaks_f( ent );
 		return;
@@ -2082,10 +2100,12 @@ void ClientCommand( int clientNum ) {
 		Cmd_CompReady_f( ent );
 		return;
 	}
+#ifndef VQ3
 	if ( !Q_stricmp( cmd, encode_command( "setspec", sessionKey ) ) ) {
 		Cmd_PIPSetSpec_f( ent );
 		return;
 	}
+#endif
 	if ( !Q_stricmp( cmd, encode_command( "propose", sessionKey ) ) ) {
 		Cmd_Propose_f( ent );
 		return;

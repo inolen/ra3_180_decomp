@@ -7,6 +7,8 @@ void G_SendEorSingle( gentity_t *ent );
 void GetWeaponStats( gentity_t *ent, int statShot, int statHit, int *shot, int *hit, float *accuracy );
 
 /* .text = 0x0010e354 */
+#ifndef Q3_VM
+
 void G_WriteSession( gclient_t *client ) {
 	char tmp[128];
 	char buf[MAX_TOKEN_CHARS];
@@ -58,7 +60,11 @@ void G_WriteSession( gclient_t *client ) {
 		int n = 0;
 
 		memset( tmp, 0, sizeof( tmp ) );
+#ifdef Q3_VM
+		Com_sprintf( tmp, sizeof( tmp ), ",%d", stats[stat] );
+#else
 		sprintf( tmp, ",%d", stats[stat] );
+#endif
 		n = strlen( tmp );
 
 		if ( i + n > sizeof( buf ) ) {
@@ -76,6 +82,8 @@ void G_WriteSession( gclient_t *client ) {
 	}
 	sqlite3_free( q );
 }
+
+#endif
 
 void WPToTS( int weapon, int *stats ) {
 	/* FIXME weird to check twice */
@@ -667,10 +675,20 @@ void TopShotsWp( gentity_t *ent, int weapon, int unknown ) {
 			memset( tmp, 0, sizeof( tmp ) );
 
 			if ( unknown == 1 ) {
-				sprintf( tmp, S_COLOR_GREEN "%-2.2s " S_COLOR_WHITE "%-18.18s         " S_COLOR_GREEN "%3d.%1d" S_COLOR_WHITE "\x01     " S_COLOR_GREEN "%4d" S_COLOR_WHITE "/" S_COLOR_GREEN "%-4d\n",
+#ifdef Q3_VM
+				Com_sprintf( tmp, sizeof( tmp ), 
+#else
+				sprintf( tmp, 
+#endif
+				S_COLOR_GREEN "%-2.2s " S_COLOR_WHITE "%-18.18s         " S_COLOR_GREEN "%3d.%1d" S_COLOR_WHITE "\x01     " S_COLOR_GREEN "%4d" S_COLOR_WHITE "/" S_COLOR_GREEN "%-4d\n",
 				         WeapShort( weapon - 2 ), Q_StaticClean( level.topShots[weapon][i]->client->pers.netname ), ACCURACY_INT(acc), ACCURACY_FRC(acc), shot, hit );
 			} else {
-				sprintf( tmp, S_COLOR_GREEN "%2d "    S_COLOR_WHITE "%-18.18s         " S_COLOR_GREEN "%3d.%1d" S_COLOR_WHITE "\x01     " S_COLOR_GREEN "%4d" S_COLOR_WHITE "/" S_COLOR_GREEN "%-4d\n",
+#ifdef Q3_VM
+				Com_sprintf( tmp, sizeof( tmp ), 
+#else
+				sprintf( tmp,
+#endif
+				S_COLOR_GREEN "%2d "    S_COLOR_WHITE "%-18.18s         " S_COLOR_GREEN "%3d.%1d" S_COLOR_WHITE "\x01     " S_COLOR_GREEN "%4d" S_COLOR_WHITE "/" S_COLOR_GREEN "%-4d\n",
 				         i + 1, Q_StaticClean( level.topShots[weapon][i]->client->pers.netname ), ACCURACY_INT(acc), ACCURACY_FRC(acc), shot, hit );
 			}
 

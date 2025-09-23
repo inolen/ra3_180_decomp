@@ -336,6 +336,8 @@ void SP_shooter_grenade( gentity_t *ent ) {
 	InitShooter( ent, WP_GRENADE_LAUNCHER);
 }
 
+#ifndef VQ3
+
 void G_ResetPip( gentity_t *ent ) {
 	/* FIXME this bit shifting logic is ridiculous, perhaps there was some macro being used */
 	int i;
@@ -360,3 +362,5 @@ void G_ResetPip( gentity_t *ent ) {
 		}
 	}
 }
+
+#endif

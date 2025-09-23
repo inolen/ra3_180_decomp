@@ -611,9 +611,13 @@ typedef struct {
 	int restarting;
 	int voteFailTime;
 	int lastTimeLeftUpdate;
+#ifndef Q3_VM
 	sqlite3 *db;
+#endif
 	gentity_t *topShots[WP_NUM_WEAPONS][MAX_CLIENTS];
+#ifndef Q3_VM
 	lua_State *lua;
+#endif
 	missileInfo_t missileInfo[WP_NUM_WEAPONS];
 	int frameStartTime;
 } level_locals_t;
@@ -635,7 +639,10 @@ char *G_NewString( const char *string );
 void StopFollowing( gentity_t *ent );
 void BroadcastTeamChange( gclient_t *client, int oldTeam );
 void SetTeam( gentity_t *ent, char *s );
+
+#ifndef VQ3
 void G_ClientSpy( int spyerNum, int spyeeNum, int unknown );
+#endif
 
 void Cmd_Score_f( gentity_t *ent );
 
@@ -745,7 +752,10 @@ void trigger_teleporter_touch (gentity_t *self, gentity_t *other, trace_t *trace
 //
 void TeleportPlayer( gentity_t *player, vec3_t origin, vec3_t angles );
 void locateCamera( gentity_t *ent );
+
+#ifndef VQ3
 void G_ResetPip( gentity_t *ent );
+#endif
 
 //
 // g_weapon.c
@@ -820,7 +830,9 @@ typedef struct {
 	int			modificationCount;  // for tracking changes
 	qboolean	trackChange;	    // track this variable, and announce if changed
 	qboolean teamShader;        // track and if changed, update shader state
+#ifndef Q3_VM
 	pthread_mutex_t	mutex;
+#endif
 } cvarTable_t;
 
 extern cvarTable_t gameCvarTable[];
@@ -1029,7 +1041,10 @@ int G_ReleaseMutex(pthread_mutex_t *m);
 //
 // g_stats.c
 //
+#ifndef Q3_VM
 void G_WriteSession( gclient_t *client );
+#endif
+
 void G_UpdateRanks( gentity_t *ent, int stat );
 void G_SetStat( gentity_t *ent, int stat, int value );
 void send_end_of_round_stats( int arenaNum );
@@ -1349,11 +1364,15 @@ void	trap_BotResetWeaponState(int weaponstate);
 
 int		trap_GeneticParentsAndChildSelection(int numranks, float *ranks, int *parent1, int *parent2, int *child);
 
+#ifndef VQ3
 void	trap_ClientSpy( int spyerNum, int spyeeNum, int add );
+#endif
 
 void	trap_SnapVector( float *v );
 
 //============================================================================
+
+#ifndef Q3_VM
 
 enum {
 	TBL_BANS,
@@ -1369,3 +1388,5 @@ static char *tblNames[NUM_TABLES] __attribute__((unused)) = {
 	"Players",
 	"Sessions",
 };
+
+#endif

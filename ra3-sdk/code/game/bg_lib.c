@@ -184,6 +184,8 @@ loop:	SWAPINIT(a, es);
 
 //==================================================================================
 
+#define BITOP( a, b, op ) ( ( a )[(size_t)( b ) / ( 8 * sizeof *( a ) )] op( size_t ) 1 << ( (size_t)( b ) % ( 8 * sizeof *( a ) ) ) )
+
 size_t strlen( const char *string ) {
 	const char	*s;
 
@@ -193,7 +195,6 @@ size_t strlen( const char *string ) {
 	}
 	return s - string;
 }
-
 
 char *strcat( char *strDestination, const char *strSource ) {
 	char	*s;
@@ -220,7 +221,6 @@ char *strcpy( char *strDestination, const char *strSource ) {
 	return strDestination;
 }
 
-
 int strcmp( const char *string1, const char *string2 ) {
 	while ( *string1 == *string2 && *string1 && *string2 ) {
 		string1++;
@@ -228,7 +228,6 @@ int strcmp( const char *string1, const char *string2 ) {
 	}
 	return *string1 - *string2;
 }
-
 
 char *strchr( const char *string, int c ) {
 	while ( *string ) {
@@ -257,13 +256,86 @@ char *strstr( const char *string, const char *strCharSet ) {
 	return (char *)0;
 }
 
+char *strchrnul( const char *s, int c ) {
+	c = (unsigned char)c;
+
+	if ( !c ) {
+		return (char *)s + strlen( s );
+	}
+
+	for ( ; *s && *(unsigned char *)s != c; s++ ) {}
+
+	return (char *)s;
+}
+
+size_t strcspn( const char *s, const char *c ) {
+	const char *a = s;
+	size_t byteset[32 / sizeof( size_t )];
+
+	if ( !c[0] || !c[1] ) {
+		return strchrnul( s, *c ) - a;
+	}
+
+	memset( byteset, 0, sizeof( byteset ) );
+
+	for ( ; *c && BITOP( byteset, *(unsigned char *)c, |= ); c++ ) {}
+	for ( ; *s && !BITOP( byteset, *(unsigned char *)s, & ); s++ ) {}
+
+	return s - a;
+}
+
+size_t strspn( const char *s, const char *c ) {
+	const char *a = s;
+	size_t byteset[32 / sizeof( size_t )] = { 0 };
+
+	if ( !c[0] ) {
+		return 0;
+	}
+
+	if ( !c[1] ) {
+		for ( ; *s == *c; s++ ) {
+		}
+		return s - a;
+	}
+
+	for ( ; *c && BITOP( byteset, *(unsigned char *)c, |= ); c++ ) {
+	}
+	for ( ; *s && BITOP( byteset, *(unsigned char *)s, & ); s++ ) {
+	}
+
+	return s - a;
+}
+
+char *strtok( char *s, const char *sep ) {
+	static char *p;
+
+	if ( !s && !( s = p ) ) {
+		return NULL;
+	}
+
+	s += strspn( s, sep );
+
+	if ( !*s ) {
+		return p = 0;
+	}
+
+	p = s + strcspn( s, sep );
+
+	if ( *p ) {
+		*p++ = 0;
+	} else {
+		p = 0;
+	}
+
+	return s;
+}
+
 int tolower( int c ) {
 	if ( c >= 'A' && c <= 'Z' ) {
 		c += 'a' - 'A';
 	}
 	return c;
 }
-
 
 int toupper( int c ) {
 	if ( c >= 'a' && c <= 'z' ) {
@@ -287,23 +359,22 @@ void *memmove( void *dest, const void *src, size_t count ) {
 	return dest;
 }
 
-
 #if 0
 
 double floor( double x ) {
 	return (int)(x + 0x40000000) - 0x40000000;
 }
 
-void *memset( void *dest, int c, size_t count ) {
+void *memcpy( void *dest, const void *src, size_t count ) {
 	while ( count-- ) {
-		((char *)dest)[count] = c;
+		((char *)dest)[count] = ((char *)src)[count];
 	}
 	return dest;
 }
 
-void *memcpy( void *dest, const void *src, size_t count ) {
+void *memset( void *dest, int c, size_t count ) {
 	while ( count-- ) {
-		((char *)dest)[count] = ((char *)src)[count];
+		((char *)dest)[count] = c;
 	}
 	return dest;
 }
@@ -1126,8 +1197,8 @@ static int dopr_outch (char *buffer, size_t *currlen, size_t maxlen, char c );
 #define DP_C_LDOUBLE 4
 
 #define char_to_int(p) (p - '0')
-#define MAX(p,q) ((p >= q) ? p : q)
-#define MIN(p,q) ((p <= q) ? p : q)
+//#define MAX(p,q) ((p >= q) ? p : q)
+//#define MIN(p,q) ((p <= q) ? p : q)
 
 static int dopr (char *buffer, size_t maxlen, const char *format, va_list args)
 {
