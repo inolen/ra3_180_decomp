@@ -1,4 +1,4 @@
-#include "q_shared.h"
+#include "../qcommon/q_shared.h"
 #include "arena_common.h"
 
 char *arena_strings[AT_MAX_ARENA_TYPE + 1] = {

@@ -84,8 +84,8 @@ QAGAME_SRC = $(SRCDIR)/sqlite/sqlite3.c \
              $(SRCDIR)/lua/lvm.c \
              $(SRCDIR)/lua/lzio.c \
              $(SRCDIR)/lua/print.c \
-             $(SRCDIR)/game/q_math.c \
-             $(SRCDIR)/game/q_shared.c \
+             $(SRCDIR)/qcommon/q_math.c \
+             $(SRCDIR)/qcommon/q_shared.c \
              $(SRCDIR)/game/ai_chat.c \
              $(SRCDIR)/game/ai_cmd.c \
              $(SRCDIR)/game/ai_dmnet.c \
